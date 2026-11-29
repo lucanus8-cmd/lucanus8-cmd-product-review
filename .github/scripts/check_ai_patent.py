@@ -18,14 +18,28 @@ ING = ["유파다시티닙", "테고프라잔", "엠파글리플로진", "에독
 r0 = rss()
 pt = ss.load_patent()
 r1 = rss()
-raw = ss.load_rejdge()
-print(f"재심사 원자료 {len(raw):,}줄 · 구분 값: {raw['REEXAM_CODE_NM'].value_counts().head(12).to_dict() if 'REEXAM_CODE_NM' in raw.columns else '-'}")
-print(f"   ITEM_NO 예: {raw['ITEM_NO'].astype(str).head(3).tolist() if 'ITEM_NO' in raw.columns else '-'} · 보고 칸: {raw['REPORT_FLAG_NM'].value_counts().head(5).to_dict() if 'REPORT_FLAG_NM' in raw.columns else '-'}")
-del raw
-rj = P._rejdge()
+rj = P._rejdge()                       # 로봇이 만든 작은 파일 (data 가지 pms/)
 r2 = rss()
-print(f"재심사 품목별 {len(rj):,}줄 · 메모리: 시작 {r0:.0f} → 특허 표 {r1:.0f} → 재심사 {r2:.0f} MB")
-bad = 0; ts = []
+src = "파일" if P._pms_file() is not None and len(rj) >= 1000 else "시트(파일 없음)"
+print(f"재심사 품목별 {len(rj):,}줄 ({src}) · 메모리: 시작 {r0:.0f} → 특허 표 {r1:.0f} (+{r1 - r0:.0f}) → 재심사 {r2:.0f} MB (+{r2 - r1:.0f})")
+# 파일 = 시트로 바로 정리한 것과 같은지 (시트는 여기서만 읽는다)
+sh = P._pms_from_sheet()
+a_ = rj.set_index("_n").sort_index(); b_ = sh.set_index("_n").sort_index()
+same_idx = a_.index.equals(b_.index)
+diff = {}
+if same_idx:
+    for c in ("품목", "업체", "구분", "시작", "마지막 보고기한", "결과일", "보고 줄 수"):
+        x, y = a_[c], b_[c]
+        if c in ("시작", "마지막 보고기한", "결과일"):
+            ok = ((x == y) | (x.isna() & y.isna()))
+        elif c == "보고 줄 수":
+            ok = x.astype(int) == y.astype(int)
+        else:
+            ok = x.astype(str) == y.astype(str)
+        diff[c] = int((~ok).sum())
+print(f"파일 vs 시트: 품목 {len(a_):,} / {len(b_):,} · 품목 목록 같음 {same_idx} · 칸별 다른 줄 {diff}")
+bad = 0 if (same_idx and not any(diff.values())) else 1
+ts = []
 for ing in ING:
     for name in ("patent_detail", "patent_link", "pms_info", "entry_timing"):
         t = time.time()
@@ -37,7 +51,7 @@ for ing in ING:
         print(f"{'❌' if err else '·'} {ing} {name} {ts[-1]:.2f}s {len(s):,}자")
         if name == "entry_timing":
             rr = res.get("결과", {})
-            print(f"   ▶ 진입 {rr.get('가장 빠른 진입(제네릭, 규칙 계산)')} ({rr.get('정해진 이유')}) · 재심사 {rr.get('재심사 종료(추정, 오리지널 품목)')} · {rr.get('계산에 쓴 특허')}")
+            print(f"   ▶ 진입 {rr.get('가장 빠른 진입(제네릭, 규칙 계산)')} ({rr.get('정해진 이유')}) · 재심사 {rr.get('재심사 종료(오리지널 품목)')} · {rr.get('계산에 쓴 특허')}")
             for k in ("막는 특허(물질·물질기타, 이미 끝난 것 포함)", "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)"):
                 print(f"     {k}: " + "; ".join(f"{x['특허번호']} {x['유형']} {x['만료']} {x['발명의 명칭'][:24]}" for x in rr.get(k, [])[:4]))
             if "우판권 없는 회사의 동일의약품 진입" in rr:

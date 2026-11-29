@@ -110,7 +110,7 @@ def _plink_df(name):
 
 
 def _d(s):
-    return pd.to_datetime(s, errors="coerce")
+    return pd.to_datetime(s, errors="coerce", format="mixed")
 
 
 def _ds(v):
@@ -279,12 +279,8 @@ _RJ_COLS = ["ITEM_NAME", "ENTP_NAME", "ITEM_NO", "REEXAM_CODE_NM", "REEXAM_START
             "YEAR_REPORT_DEADLINE_DATE", "RESULT_DATE", "REPORT_FLAG_NM"]
 
 
-@st.cache_data(show_spinner=False, ttl=6 * 3600, max_entries=1)
-def _rejdge():
-    """재심사 자료(연차 보고 줄이 품목마다 여러 개) → 필요한 칸만, 품목별로 한 줄."""
-    rj = ss.load_rejdge()
-    if rj is None or rj.empty:
-        return pd.DataFrame()
+def pms_summary(rj):
+    """재심사 자료(연차 보고 줄이 품목마다 여러 개) → 품목별 한 줄. 로봇(build_pms.py)도 같은 규칙으로 파일을 만든다."""
     cols = [c for c in _RJ_COLS if c in rj.columns]
     rj = rj[cols].astype(str).replace({"nan": "", "None": ""})
     rj["_n"] = rj["ITEM_NAME"].str.replace(r"\s+", "", regex=True) if "ITEM_NAME" in rj.columns else ""
@@ -301,11 +297,69 @@ def _rejdge():
     return out.reset_index()
 
 
+_PMS_RAW = "https://raw.githubusercontent.com/lucanus8-cmd/lucanus8-cmd-product-review/data/pms/pms_items.csv"
+_PMS_FILE = data.SD / "pms" / "pms_items.csv"
+
+
+def _pms_file():
+    """로봇이 매일 만드는 재심사 품목 파일(수백 KB)을 받아 둔다. 못 받으면 예전 파일, 그것도 없으면 None."""
+    p = _PMS_FILE
+    if p.exists() and time.time() - p.stat().st_mtime < _FRESH:
+        return p
+    try:
+        req = urllib.request.Request(_PMS_RAW, headers={"User-Agent": "product-review-app"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            b = r.read()
+        if len(b) < 10000:
+            raise ValueError("파일이 너무 작음")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        tmp = p.with_suffix(".tmp")
+        tmp.write_bytes(b)
+        tmp.replace(p)
+    except Exception:
+        if not p.exists():
+            return None
+    return p
+
+
+@st.cache_data(show_spinner=False, max_entries=2)
+def _pms_from_file(_path, _mt):
+    df = pd.read_csv(_path, dtype=str, encoding="utf-8-sig").fillna("")
+    for c in ("시작", "마지막 보고기한", "결과일"):
+        df[c] = pd.to_datetime(df[c], errors="coerce", format="%Y-%m-%d")
+    df["보고 줄 수"] = pd.to_numeric(df["보고 줄 수"], errors="coerce").fillna(0).astype(int)
+    return df
+
+
+@st.cache_data(show_spinner=False, ttl=6 * 3600, max_entries=1)
+def _pms_from_sheet():
+    rj = ss.load_rejdge()
+    if rj is None or rj.empty:
+        return pd.DataFrame()
+    return pms_summary(rj)
+
+
+def _rejdge():
+    """재심사 품목별 표: 로봇이 만든 작은 파일 → 없으면 구글 시트(무겁다)."""
+    p = _pms_file()
+    if p is not None:
+        try:
+            df = _pms_from_file(str(p), p.stat().st_mtime)
+            if len(df) >= 1000:
+                return df
+        except Exception:
+            pass
+    return _pms_from_sheet()
+
+
 def _pms_end(kind, start):
-    """구분 글에 'n년'이 있으면 시작일 + n년 − 1일 (추정)."""
-    m = re.search(r"(\d+)\s*년", str(kind or ""))
+    """구분 칸의 기간(예: '재심사대상(6년)')으로 시작일 + n년 − 1일. '잔여'는 원 품목 기간을 따르므로 계산하지 않는다."""
+    k = str(kind or "")
+    if "잔여" in k:
+        return pd.NaT, "잔여기간 — 원 품목 재심사 종료를 따름(확인 필요)"
+    m = re.search(r"(\d+)\s*년", k)
     if m and pd.notna(start):
-        return start + pd.DateOffset(years=int(m.group(1))) - pd.Timedelta(days=1), f"시작일+{m.group(1)}년(구분 글 기준 추정)"
+        return start + pd.DateOffset(years=int(m.group(1))) - pd.Timedelta(days=1), f"시작일+{m.group(1)}년"
     return pd.NaT, ""
 
 
@@ -331,13 +385,13 @@ def pms_info(ingredient, company=""):
         if pd.notna(e):
             ends.append(e)
         rows.append({"품목": str(r["품목"])[:40], "업체": str(r["업체"])[:30], "구분": r["구분"], "시작": _ds(r["시작"]),
-                     "종료(추정)": _ds(e) if pd.notna(e) else "구분에 기간 없음 — 확인 필요", "추정 방법": how,
+                     "종료(시작일+기간)": _ds(e) if pd.notna(e) else (how or "구분에 기간 없음 — 확인 필요"), "계산": how,
                      "마지막 보고기한": _ds(r["마지막 보고기한"]), "결과일": _ds(r["결과일"]),
-                     "진행 중(추정)": bool(pd.notna(e) and e >= today)})
+                     "진행 중": bool(pd.notna(e) and e >= today)})
     rows.sort(key=lambda x: x["시작"])
     last = max(ends) if ends else pd.NaT
-    return {"결과": {"재심사 품목 수": len(rows), "가장 늦은 종료(추정)": _ds(last), "목록": rows[:MAXN]},
-            "주의": "재심사 자료에 종료일 칸이 없어, 구분 글의 기간(n년)으로 추정함. 정확한 종료일은 식약처 확인 필요.",
+    return {"결과": {"재심사 품목 수": len(rows), "가장 늦은 종료": _ds(last), "목록": rows[:MAXN]},
+            "계산": "종료 = 재심사 시작일 + 구분의 기간(n년) − 1일 (종합분석 재심사 탭과 같은 자료). '잔여'는 원 품목 종료를 따름.",
             "출처": "식약처 재심사(PMS) 자료"}
 
 
@@ -393,13 +447,13 @@ def entry_timing(ingredient):
     sub_d = max((x["만료"] for x in block), default=pd.NaT)
     pms = pms_info(ingredient, company=oco)          # 오리지널 회사 품목의 재심사만 (다른 회사 개량품 재심사는 빼고)
     pr_ = pms.get("결과")
-    pms_end = _d(pr_["가장 늦은 종료(추정)"]) if isinstance(pr_, dict) else pd.NaT
+    pms_end = _d(pr_["가장 늦은 종료"]) if isinstance(pr_, dict) else pd.NaT
     link = patent_link(ingredient)
     today = pd.Timestamp.now().normalize()
     parts = [d for d in (sub_d, pms_end) if pd.notna(d)]
     earliest = max(parts) if parts else pd.NaT
     why = ("물질특허 만료" if pd.notna(earliest) and earliest == sub_d else
-           "재심사 종료(추정)" if pd.notna(earliest) else "막는 물질특허·재심사 없음(자료 기준)")
+           "재심사 종료" if pd.notna(earliest) else "막는 물질특허·재심사 없음(자료 기준)")
 
     def fmt(lst):
         return [{**{k: v for k, v in x.items() if k != "만료"}, "만료": _ds(x["만료"])}
@@ -407,7 +461,7 @@ def entry_timing(ingredient):
     res = {"가장 빠른 진입(제네릭, 규칙 계산)": _ds(earliest) if pd.notna(earliest) else "지금 가능(자료 기준)",
            "정해진 이유": why, "계산에 쓴 특허": basis,
            "막는 특허(물질·물질기타, 이미 끝난 것 포함)": fmt(block),
-           "재심사 종료(추정, 오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
+           "재심사 종료(오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
            "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)": fmt(avoid),
            "그 밖의 특허(조성·제법·제형 등 — 개별 검토)": fmt(other)}
     pr = link.get("우판권", {})
@@ -438,7 +492,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"ingredient": _S, "include_combo": {"type": "boolean"}}, "required": ["ingredient"]}},
     {"name": "patent_link", "description": "성분의 허가특허연계 공개 목록: 통지의약품(제네릭 허가 신청 통지 — 건수·함량·제형·신청일, 회사명 비공개)과 우선판매품목허가(우판권 — 품목·업체·동일의약품 판매금지 기간·진행 중 여부).",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
-    {"name": "pms_info", "description": "성분 단일제 품목의 재심사(PMS) 구분·시작일·종료(구분 기간으로 추정)·마지막 보고기한·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
+    {"name": "pms_info", "description": "성분 단일제 품목의 재심사(PMS) 구분·시작일·종료(시작일+구분의 기간)·마지막 보고기한·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
      "parameters": {"type": "object", "properties": {"ingredient": _S, "company": _S}, "required": ["ingredient"]}},
     {"name": "entry_timing", "description": "제네릭이 가장 빨리 나올 수 있는 시점을 규칙대로 계산: 물질특허(물질기타 포함) 만료와 재심사 종료 중 늦은 날 + 우판권 판매금지 기간, 회피 가능할 수 있는 염·결정형·용도 특허는 따로. 진입 시점은 직접 계산하지 말고 이 도구로.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
