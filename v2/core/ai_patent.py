@@ -360,7 +360,9 @@ def _pms_end(kind, start):
     m = re.search(r"(\d+)\s*년", k)
     if m and pd.notna(start):
         return start + pd.DateOffset(years=int(m.group(1))) - pd.Timedelta(days=1), f"시작일+{m.group(1)}년"
-    return pd.NaT, ""
+    if m:
+        return pd.NaT, "시작일 없음 — 확인 필요"
+    return pd.NaT, "구분에 기간 없음 — 확인 필요"
 
 
 def pms_info(ingredient, company=""):
