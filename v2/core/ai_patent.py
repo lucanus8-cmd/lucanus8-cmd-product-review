@@ -457,7 +457,16 @@ def entry_timing(ingredient):
     if block and "_single" in pt.columns:
         nos = [x["특허번호"] for x in block]
         oth = pt[pt["DOMESTIC_PATENT_NO"].astype(str).isin(nos) & pt["_single"] & ~pt["_key"].isin(keys)]
-        okeys = oth.groupby(oth["DOMESTIC_PATENT_NO"].astype(str))["_key"].agg(lambda v: sorted(set(map(str, v)))[:3]).to_dict()
+        okeys = {}
+        # 그 성분의 '오리지널(신약) 품목'에 붙은 경우만 — 자료 잡음(복제약 품목에 잘못 붙은 줄)으로는 빼지 않는다
+        for ok in sorted(set(oth["_key"].astype(str)))[:6]:
+            _, onames, _ = _originals({ok})
+            if not onames:
+                continue
+            hit = oth[(oth["_key"].astype(str) == ok) &
+                      oth["품목명"].astype(str).str.replace(r"\s+", "", regex=True).isin(onames)]
+            for no in set(hit["DOMESTIC_PATENT_NO"].astype(str)):
+                okeys.setdefault(no, []).append(ok)
         own = [x for x in block if x["특허번호"] not in okeys]
         if own and len(own) < len(block):
             elsewhere = [{**x, "다른 성분 품목": okeys[x["특허번호"]]} for x in block if x["특허번호"] in okeys]
