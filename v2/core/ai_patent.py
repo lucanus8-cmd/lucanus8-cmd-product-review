@@ -26,7 +26,7 @@ MAXN = 15
 
 KIND_MEANING = {
     "물질": "성분 자체를 막는 특허 — 만료 전에는 같은 성분 제네릭 불가(회피 어려움)",
-    "물질기타": "물질(기타) — 항체 등에서는 성분 자체 특허일 수 있어 물질특허처럼 본다",
+    "물질기타": "물질(기타) — 항체 등에서는 성분 자체 특허일 수 있어 물질특허처럼 본다. 단, 발명의 명칭이 결정형·염·수화물이면 형태 특허로 본다",
     "물질형태": "염·수화물·이성체·결정형 등 그 형태만 막는 특허 — 다른 염·형태로 회피 가능할 수 있음",
     "용도": "그 적응증(용도)만 막는 특허 — 그 적응증을 빼고 허가받는 방식으로 회피 가능할 수 있음",
     "기타": "조성물·제형·제법 등 — 처방·제법을 달리해 회피 가능한지 개별 검토",
@@ -44,16 +44,30 @@ RULE_NOTE = "진입 시점 규칙은 초안(사용자 확인 전)입니다. 근�
 
 # ── 공통 ────────────────────────────────────────────────────────────────
 def _cores(ingredient):
-    """검색어 → 성분 핵심 이름(염·괄호 뗀 한글) 집합 + 성분키."""
-    keys = at._keys(ingredient)
-    cores = set()
-    if keys:
-        ap = at._ap_rows(keys, ["주성분"])
-        cores = {c for c in ss.ing_core_series(ap["주성분"].astype(str)) if len(c) >= 2}
-    c0 = ss.ing_core(ingredient)
-    if c0 and len(c0) >= 2 and re.search(r"[가-힣]", c0):
-        cores.add(c0)
-    return keys, cores
+    """검색어 → (성분키, 성분 핵심 이름) — 그 성분의 '단일제' 품목에서만 잡는다.
+    (복합제 품목의 성분키·이름까지 넣으면 다른 성분(예: 엠파글리플로진 → 아나글립틴)이 섞인다)"""
+    q = str(ingredient or "").strip()
+    keys = at._keys(q)
+    if not keys:
+        c0 = ss.ing_core(q)
+        return set(), ({c0} if c0 and len(c0) >= 2 else set())
+    ap = at._ap_rows(keys, ["주성분", "주성분(영문)", "품목명"])
+    single = at._single(ap)
+    rc = ss.ing_core_series(ap["주성분"].astype(str))
+    qc = ss.ing_core(q)
+    if qc and re.search(r"[가-힣]", qc):
+        m = single & rc.map(lambda c: len(c) >= 2 and (c == qc or c.startswith(qc) or qc.startswith(c)))
+    elif re.search(r"[A-Za-z]", q):
+        m = single & (ap["_k"].astype(str) == ss.ing_key(q))
+    else:
+        m = pd.Series(False, index=ap.index)
+    if not m.any():                       # 제품명으로 물은 경우: 그 이름이 든 품목의 성분
+        nm = ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True).str.contains(re.sub(r"\s+", "", q), regex=False)
+        ks = set(ap.loc[nm, "_k"].astype(str))
+        m = single & ap["_k"].astype(str).isin(ks)
+    if not m.any():
+        return keys, {c for c in rc if len(c) >= 2}
+    return set(ap.loc[m, "_k"].astype(str)), {c for c in rc[m] if len(c) >= 2}
 
 
 def _parts(s):
@@ -103,14 +117,20 @@ def _ds(v):
 
 
 # ── 1. 특허 상세 ────────────────────────────────────────────────────────
-def _kinds(code):
+_FORM_TITLE = re.compile(r"결정|다형|염\b|염의|염 |수화물|용매화물|무정형|공결정|이성질체|이성체|crystal|polymorph|salt|hydrate|solvate", re.I)
+
+
+def _kinds(code, title=""):
     s = pd.Series([code])
     ks = [k for k in ("물질", "물질기타", "물질형태", "용도") if bool(ss.gb_mask(s, k).iat[0])]
+    if "물질기타" in ks and _FORM_TITLE.search(str(title or "")):
+        ks = [("물질형태" if k == "물질기타" else k) for k in ks]   # 발명의 명칭이 결정형·염 등 → 형태 특허로
+        ks = list(dict.fromkeys(ks + ["(명칭으로 판단)"]))
     return ks or ["기타"]
 
 
 def patent_detail(ingredient, include_combo=False):
-    keys = at._keys(ingredient)
+    keys, _ = _cores(ingredient)
     if not keys:
         return {"결과": "성분을 찾지 못함", "출처": "식약처 특허"}
     pt = ss.load_patent()
@@ -125,7 +145,8 @@ def patent_detail(ingredient, include_combo=False):
     rows = []
     for no, g in sub.groupby("DOMESTIC_PATENT_NO", sort=False):
         code = str(g["PATENT_GB_CODE"].iloc[0])
-        ks = _kinds(code)
+        title = g["DOMESTIC_INVN_NM"].dropna().astype(str).iloc[0] if "DOMESTIC_INVN_NM" in g.columns and g["DOMESTIC_INVN_NM"].notna().any() else ""
+        ks = _kinds(code, title)
         exp = g["_exp"].max() if "_exp" in g.columns else pd.NaT
 
         def first(c):
@@ -227,82 +248,128 @@ def patent_link(ingredient):
 
 
 # ── 3. 재심사(PMS) ──────────────────────────────────────────────────────
+_RJ_COLS = ["ITEM_NAME", "ENTP_NAME", "ITEM_NO", "REEXAM_CODE_NM", "REEXAM_START_DATE",
+            "YEAR_REPORT_DEADLINE_DATE", "RESULT_DATE", "REPORT_FLAG_NM"]
+
+
 @st.cache_data(show_spinner=False, ttl=6 * 3600, max_entries=1)
 def _rejdge():
-    return ss.load_rejdge()
+    """재심사 자료(연차 보고 줄이 품목마다 여러 개) → 필요한 칸만, 품목별로 한 줄."""
+    rj = ss.load_rejdge()
+    if rj is None or rj.empty:
+        return pd.DataFrame()
+    cols = [c for c in _RJ_COLS if c in rj.columns]
+    rj = rj[cols].astype(str).replace({"nan": "", "None": ""})
+    rj["_n"] = rj["ITEM_NAME"].str.replace(r"\s+", "", regex=True) if "ITEM_NAME" in rj.columns else ""
+    g = rj.groupby("_n", sort=False)
+    out = pd.DataFrame({"품목": g["ITEM_NAME"].first() if "ITEM_NAME" in rj.columns else "",
+                        "업체": g["ENTP_NAME"].first() if "ENTP_NAME" in rj.columns else "",
+                        "구분": g["REEXAM_CODE_NM"].agg(lambda v: v[v != ""].mode().iat[0] if (v != "").any() else "")
+                        if "REEXAM_CODE_NM" in rj.columns else "",
+                        "시작": g["REEXAM_START_DATE"].agg(lambda v: _d(v).min()) if "REEXAM_START_DATE" in rj.columns else pd.NaT,
+                        "마지막 보고기한": g["YEAR_REPORT_DEADLINE_DATE"].agg(lambda v: _d(v).max())
+                        if "YEAR_REPORT_DEADLINE_DATE" in rj.columns else pd.NaT,
+                        "결과일": g["RESULT_DATE"].agg(lambda v: _d(v).max()) if "RESULT_DATE" in rj.columns else pd.NaT,
+                        "보고 줄 수": g.size()})
+    return out.reset_index()
 
 
-def _col(df, *names):
-    return next((c for c in names if c in df.columns), None)
+def _pms_end(kind, start):
+    """구분 글에 'n년'이 있으면 시작일 + n년 − 1일 (추정)."""
+    m = re.search(r"(\d+)\s*년", str(kind or ""))
+    if m and pd.notna(start):
+        return start + pd.DateOffset(years=int(m.group(1))) - pd.Timedelta(days=1), f"시작일+{m.group(1)}년(구분 글 기준 추정)"
+    return pd.NaT, ""
 
 
 def pms_info(ingredient):
-    keys = at._keys(ingredient)
+    keys, _ = _cores(ingredient)
     if not keys:
         return {"결과": "성분을 찾지 못함", "출처": "식약처 재심사"}
     rj = _rejdge()
     if rj is None or rj.empty:
         return {"결과": "재심사 자료 없음(연결 안 됨)", "출처": "식약처 재심사"}
-    ap = at._ap_rows(keys, ["품목기준코드", "품목명", "업체명"])
-    seqc = _col(rj, "ITEM_SEQ", "품목기준코드")
-    namec = _col(rj, "ITEM_NAME", "품목명")
-    if seqc:
-        m = rj[seqc].astype(str).str.strip().isin(set(ap["품목기준코드"].astype(str).str.strip()))
-    else:
-        names = {re.sub(r"\s+", "", str(n)) for n in ap["품목명"]}
-        m = rj[namec].astype(str).str.replace(r"\s+", "", regex=True).isin(names) if namec else pd.Series(False, index=rj.index)
-    sub = rj[m]
+    ap = at._ap_rows(keys, ["품목명", "업체명", "주성분", "주성분(영문)"])
+    ap = ap[at._single(ap)]
+    names = set(ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True))
+    sub = rj[rj["_n"].isin(names)]
     if sub.empty:
         return {"결과": "재심사 대상 품목 없음(또는 못 찾음)", "출처": "식약처 재심사"}
-    sc, ec = _col(sub, "REEXAM_START_DATE", "재심사시작"), _col(sub, "REEXAM_END_DATE", "재심사종료")
-    kc = _col(sub, "REEXAM_CODE_NAME", "REEXAM_CD_NM", "재심사구분")
     today = pd.Timestamp.now().normalize()
-    rows = []
+    rows, ends = [], []
     for _, r in sub.iterrows():
-        s, e = _d(r.get(sc)) if sc else pd.NaT, _d(r.get(ec)) if ec else pd.NaT
-        rows.append({"품목": str(r.get(namec, ""))[:40], "업체": str(r.get(_col(sub, "ENTP_NAME", "업체명") or "", ""))[:30],
-                     "구분": str(r.get(kc, "")) if kc else "", "시작": _ds(s), "종료": _ds(e),
-                     "진행 중": bool(pd.notna(e) and e >= today), "_e": e})
-    rows.sort(key=lambda x: x["_e"] if pd.notna(x["_e"]) else pd.Timestamp.min, reverse=True)
-    last = rows[0]["_e"]
-    for x in rows:
-        x.pop("_e")
-    return {"결과": {"재심사 품목 수": len(rows), "가장 늦은 종료": _ds(last), "목록": rows[:MAXN]},
+        e, how = _pms_end(r["구분"], r["시작"])
+        if pd.notna(e):
+            ends.append(e)
+        rows.append({"품목": str(r["품목"])[:40], "업체": str(r["업체"])[:30], "구분": r["구분"], "시작": _ds(r["시작"]),
+                     "종료(추정)": _ds(e) if pd.notna(e) else "구분에 기간 없음 — 확인 필요", "추정 방법": how,
+                     "마지막 보고기한": _ds(r["마지막 보고기한"]), "결과일": _ds(r["결과일"]),
+                     "진행 중(추정)": bool(pd.notna(e) and e >= today)})
+    rows.sort(key=lambda x: x["시작"])
+    last = max(ends) if ends else pd.NaT
+    return {"결과": {"재심사 품목 수": len(rows), "가장 늦은 종료(추정)": _ds(last), "목록": rows[:MAXN]},
+            "주의": "재심사 자료에 종료일 칸이 없어, 구분 글의 기간(n년)으로 추정함. 정확한 종료일은 식약처 확인 필요.",
             "출처": "식약처 재심사(PMS) 자료"}
 
 
 # ── 4. 제네릭 진입 시점 계산 ─────────────────────────────────────────────
+def _originals(keys):
+    ap = at._ap_rows(keys, ["품목기준코드", "품목명", "신약구분", "주성분", "주성분(영문)"])
+    ap = ap[at._single(ap) & (ap["신약구분"].astype(str).str.strip() == "신약")]
+    return (set(ap["품목기준코드"].astype(str).str.strip()),
+            set(ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True)))
+
+
 def entry_timing(ingredient):
-    keys = at._keys(ingredient)
+    keys, _ = _cores(ingredient)
     if not keys:
         return {"결과": "성분을 찾지 못함"}
-    pk = ss.patent_by_key(single_only=True)
-    pk = pk[pk["_key"].isin(keys)]
-
-    def latest(k):
-        c = f"특허만료_{k}"
-        return pd.to_datetime(pk[c], errors="coerce").max() if c in pk.columns and len(pk) else pd.NaT
-
-    def src(k):
-        c = f"근거_{k}"
-        v = pk[c].dropna().astype(str) if c in pk.columns else pd.Series(dtype=str)
-        return v[v.str.len() > 0].iloc[0][:80] if len(v[v.str.len() > 0]) else ""
-    sub_d = max([d for d in (latest("물질"), latest("물질기타")) if pd.notna(d)], default=pd.NaT)
+    pt = ss.load_patent()
+    sub = pt[pt["_key"].isin(keys)]
+    if "_single" in sub.columns:
+        sub = sub[sub["_single"]]
+    sub = sub[ss.listed_patent_mask(sub) & ss.active_patent_mask(sub["DOMESTIC_PATENT_STATUS"]) & sub["_exp"].notna()]
+    codes, names = _originals(keys)
+    om = (sub["품목기준코드"].astype(str).str.strip().isin(codes) if "품목기준코드" in sub.columns else False) | \
+         sub["품목명"].astype(str).str.replace(r"\s+", "", regex=True).isin(names)
+    basis = "오리지널(신약) 품목의 등재 특허"
+    if om.any():
+        sub = sub[om]
+    else:
+        basis = "등재 특허 전체(오리지널 품목을 못 찾음)"
+    block, avoid, other = [], [], []
+    for no, g in sub.groupby("DOMESTIC_PATENT_NO", sort=False):
+        code = str(g["PATENT_GB_CODE"].iloc[0])
+        title = str(g["DOMESTIC_INVN_NM"].dropna().iloc[0]) if "DOMESTIC_INVN_NM" in g.columns and g["DOMESTIC_INVN_NM"].notna().any() else ""
+        ks = _kinds(code, title)
+        item = {"특허번호": str(no), "유형": "·".join(ks), "유형(원문)": code, "만료": g["_exp"].max(),
+                "발명의 명칭": title[:50], "특허권자": str(g["PATENTEE"].iloc[0])[:30] if "PATENTEE" in g.columns else ""}
+        if "물질" in ks or "물질기타" in ks:
+            block.append(item)
+        elif "물질형태" in ks or "용도" in ks:
+            avoid.append(item)
+        else:
+            other.append(item)
+    sub_d = max((x["만료"] for x in block), default=pd.NaT)
     pms = pms_info(ingredient)
-    pms_end = _d(pms["결과"]["가장 늦은 종료"]) if isinstance(pms.get("결과"), dict) else pd.NaT
+    pr_ = pms.get("결과")
+    pms_end = _d(pr_["가장 늦은 종료(추정)"]) if isinstance(pr_, dict) else pd.NaT
     link = patent_link(ingredient)
     today = pd.Timestamp.now().normalize()
     parts = [d for d in (sub_d, pms_end) if pd.notna(d)]
     earliest = max(parts) if parts else pd.NaT
     why = ("물질특허 만료" if pd.notna(earliest) and earliest == sub_d else
-           "재심사 종료" if pd.notna(earliest) else "막는 특허·재심사 없음(자료 기준)")
+           "재심사 종료(추정)" if pd.notna(earliest) else "막는 물질특허·재심사 없음(자료 기준)")
+
+    def fmt(lst):
+        return [{**{k: v for k, v in x.items() if k != "만료"}, "만료": _ds(x["만료"])}
+                for x in sorted(lst, key=lambda x: x["만료"], reverse=True)[:6]]
     res = {"가장 빠른 진입(제네릭, 규칙 계산)": _ds(earliest) if pd.notna(earliest) else "지금 가능(자료 기준)",
-           "정해진 이유": why,
-           "근거": {"물질특허(물질기타 포함) 만료": _ds(sub_d), "물질특허 근거": src("물질") or src("물질기타"),
-                  "재심사 종료": _ds(pms_end) if pd.notna(pms_end) else (pms.get("결과") if isinstance(pms.get("결과"), str) else "-")},
-           "회피 가능할 수 있는 특허(계산에서 뺌)": {
-               "물질형태(염·결정형 등) 만료": _ds(latest("물질형태")), "물질형태 근거": src("물질형태"),
-               "용도 만료": _ds(latest("용도")), "용도 근거": src("용도")}}
+           "정해진 이유": why, "계산에 쓴 특허": basis,
+           "막는 특허(물질·물질기타)": fmt(block),
+           "재심사 종료(추정)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
+           "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)": fmt(avoid),
+           "그 밖의 특허(조성·제법·제형 등 — 개별 검토)": fmt(other)}
     pr = link.get("우판권", {})
     live = [g for g in pr.get("묶음(성분·함량·제형·기간)", []) if g.get("구성") == "단일제" and g.get("상태") in ("진행 중", "예정")]
     if live:
@@ -318,8 +385,8 @@ def entry_timing(ingredient):
     if isinstance(nt, dict) and "건수" in nt:
         res["경쟁 신호: 통지(허가 신청) 건수"] = {"단일제": nt["단일제"], "최근": nt["최근 신청"][:3]}
     if pd.notna(earliest) and earliest < today:
-        res["참고"] = "계산된 날짜가 이미 지났습니다 — 지금은 특허·재심사가 막지 않는 상태(자료 기준)."
-    return {"결과": res, "규칙(초안)": RULES, "주의": RULE_NOTE,
+        res["참고"] = "계산된 날짜가 이미 지났습니다 — 지금은 물질특허·재심사가 막지 않는 상태(자료 기준)."
+    return {"결과": res, "규칙(초안)": RULES, "주의": RULE_NOTE + " 존속기간 연장 여부·심판 결과는 이 계산에 없음.",
             "출처": "식약처 특허목록 · 재심사 · 우선판매품목허가 · 통지의약품"}
 
 
@@ -330,7 +397,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"ingredient": _S, "include_combo": {"type": "boolean"}}, "required": ["ingredient"]}},
     {"name": "patent_link", "description": "성분의 허가특허연계 공개 목록: 통지의약품(제네릭 허가 신청 통지 — 건수·함량·제형·신청일, 회사명 비공개)과 우선판매품목허가(우판권 — 품목·업체·동일의약품 판매금지 기간·진행 중 여부).",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
-    {"name": "pms_info", "description": "성분 품목의 재심사(PMS) 구분·시작·종료·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
+    {"name": "pms_info", "description": "성분 단일제 품목의 재심사(PMS) 구분·시작일·종료(구분 기간으로 추정)·마지막 보고기한·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
     {"name": "entry_timing", "description": "제네릭이 가장 빨리 나올 수 있는 시점을 규칙대로 계산: 물질특허(물질기타 포함) 만료와 재심사 종료 중 늦은 날 + 우판권 판매금지 기간, 회피 가능할 수 있는 염·결정형·용도 특허는 따로. 진입 시점은 직접 계산하지 말고 이 도구로.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},

@@ -15,9 +15,17 @@ def rss():
 
 
 ING = ["유파다시티닙", "테고프라잔", "엠파글리플로진", "에독사반", "아픽사반", "미라베그론", "다파글리플로진", "토파시티닙"]
+r0 = rss()
+pt = ss.load_patent()
+r1 = rss()
+raw = ss.load_rejdge()
+print(f"재심사 원자료 {len(raw):,}줄 · 구분 값: {raw['REEXAM_CODE_NM'].value_counts().head(12).to_dict() if 'REEXAM_CODE_NM' in raw.columns else '-'}")
+print(f"   ITEM_NO 예: {raw['ITEM_NO'].astype(str).head(3).tolist() if 'ITEM_NO' in raw.columns else '-'} · 보고 칸: {raw['REPORT_FLAG_NM'].value_counts().head(5).to_dict() if 'REPORT_FLAG_NM' in raw.columns else '-'}")
+del raw
 rj = P._rejdge()
-print(f"재심사 자료 {len(rj):,}줄 · 칸: {list(rj.columns)[:14]}")
-r0 = rss(); bad = 0; ts = []
+r2 = rss()
+print(f"재심사 품목별 {len(rj):,}줄 · 메모리: 시작 {r0:.0f} → 특허 표 {r1:.0f} → 재심사 {r2:.0f} MB")
+bad = 0; ts = []
 for ing in ING:
     for name in ("patent_detail", "patent_link", "pms_info", "entry_timing"):
         t = time.time()
@@ -28,15 +36,20 @@ for ing in ING:
         bad += err
         print(f"{'❌' if err else '·'} {ing} {name} {ts[-1]:.2f}s {len(s):,}자")
         if name == "entry_timing":
-            print("   " + json.dumps(res.get("결과"), ensure_ascii=False, default=str)[:900])
+            rr = res.get("결과", {})
+            print(f"   ▶ 진입 {rr.get('가장 빠른 진입(제네릭, 규칙 계산)')} ({rr.get('정해진 이유')}) · 재심사 {rr.get('재심사 종료(추정)')} · {rr.get('계산에 쓴 특허')}")
+            for k in ("막는 특허(물질·물질기타)", "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)"):
+                print(f"     {k}: " + "; ".join(f"{x['특허번호']} {x['유형']} {x['만료']} {x['발명의 명칭'][:24]}" for x in rr.get(k, [])[:4]))
+            if "우판권 없는 회사의 동일의약품 진입" in rr:
+                print("     우판권 없는 회사:", rr["우판권 없는 회사의 동일의약품 진입"])
         elif name == "patent_detail":
             rr = res.get("결과")
             if isinstance(rr, dict):
                 print("   유형별 만료:", rr["존속 중 등재특허 최종 만료(유형별)"], "· 특허", rr["특허 수"], "· 존속", rr["존속 중"])
                 old = at.patent_expiry(ing)
                 print("   (기존 patent_expiry)", json.dumps(old.get("결과"), ensure_ascii=False, default=str)[:300])
-                for p in rr["특허 목록(등재·존속·만료 늦은 순)"][:4]:
-                    print("     ", p["특허번호"], p["유형(원문)"], "→", p["유형"], p["만료일"], p["등재 구분"], p["특허권자"][:20])
+                for p in rr["특허 목록(등재·존속·만료 늦은 순)"][:5]:
+                    print("     ", p["특허번호"], p["유형(원문)"], "→", p["유형"], p["만료일"], p["등재 구분"], p["특허권자"][:16], "|", p["발명의 명칭"][:40])
             else:
                 print("   ", s[:200])
         elif name == "patent_link":
