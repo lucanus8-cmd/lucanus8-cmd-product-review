@@ -497,6 +497,22 @@ jobs:
             python $S v2 "$PWD" v2이번 8603 v2/app.py $mode || true
           done
 
+      - name: 통지의약품·우선판매품목허가 목록 받기 시험 (공개 자료, 저장 안 함)
+        if: inputs.what == 'plink'
+        run: |
+          python -m pip install --quiet requests==2.32.3 lxml==5.3.0
+          KIND=notice OUT=out/plink/notice.csv python .github/scripts/fetch_patentlink.py || true
+          KIND=priority OUT=out/plink/priority.csv python .github/scripts/fetch_patentlink.py || true
+
+      - name: 통지·우판 받은 파일 남기기
+        if: always() && inputs.what == 'plink'
+        uses: actions/upload-artifact@v4
+        with:
+          name: plink
+          path: out/plink/
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: v2 AI 임상 검색 도구 vs 임상 분석 화면 규칙 — 결과·메모리 (공개 자료만, 사이트에 쓰지 않음)
         if: inputs.what == 'aiclin'
         env:
