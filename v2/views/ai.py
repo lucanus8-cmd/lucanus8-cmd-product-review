@@ -16,7 +16,7 @@ from core import ai_patent as apt
 from core import ai_ext_tools as ext
 from core import ai_tools_v2 as at
 
-st.subheader("🤖 AI 분석 — 대화형 (사이트 자료를 직접 찾아보며 답함)")
+st.subheader("🤖 AI 분석")
 
 SYSTEM = (
     "너는 국내 제약회사의 제품 검토(제네릭·개량신약 개발) 보조다. 한국어로 답한다.\n"
