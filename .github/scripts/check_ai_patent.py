@@ -38,7 +38,7 @@ for ing in ING:
         if name == "entry_timing":
             rr = res.get("결과", {})
             print(f"   ▶ 진입 {rr.get('가장 빠른 진입(제네릭, 규칙 계산)')} ({rr.get('정해진 이유')}) · 재심사 {rr.get('재심사 종료(추정, 오리지널 품목)')} · {rr.get('계산에 쓴 특허')}")
-            for k in ("막는 특허(물질·물질기타)", "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)"):
+            for k in ("막는 특허(물질·물질기타, 이미 끝난 것 포함)", "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)"):
                 print(f"     {k}: " + "; ".join(f"{x['특허번호']} {x['유형']} {x['만료']} {x['발명의 명칭'][:24]}" for x in rr.get(k, [])[:4]))
             if "우판권 없는 회사의 동일의약품 진입" in rr:
                 print("     우판권 없는 회사:", rr["우판권 없는 회사의 동일의약품 진입"])
@@ -59,6 +59,8 @@ for ing in ING:
                 print("     우판", g["함량"], g["판매금지 기간"], g["상태"], g["품목 수"], g["업체(허가 자료로 이은 것)"][:5])
         else:
             print("   " + s[:300])
+t = pt[pt["DOMESTIC_PATENT_NO"].astype(str).str.contains("10-2753815")]["DOMESTIC_INVN_NM"].dropna().astype(str)
+print("10-2753815 발명의 명칭:", t.iloc[0] if len(t) else "-")
 print(f"메모리 {r0:.0f} → {rss():.0f} MB (+{rss() - r0:.0f}) · 최고 {resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024:.0f} MB")
 print(f"한 번 부르는 시간 평균 {sum(ts) / len(ts):.2f}초 · 최대 {max(ts):.2f}초")
 print(f"오류 {bad}")

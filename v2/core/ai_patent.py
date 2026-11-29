@@ -119,8 +119,8 @@ def _ds(v):
 
 # ── 1. 특허 상세 ────────────────────────────────────────────────────────
 # 발명의 명칭으로 보는 특허 성격 (식약처 유형 칸은 '물질기타'처럼 뭉뚱그려지거나 비어 있는 경우가 많다)
-_FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화물|이성질체|광학\s*분할|부가염|[가-힣]+산염|염\s*형태|염의|"
-                         r"crystal|polymorph|amorph|hydrate|solvate|\bsalts?\b", re.I)
+_FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화물|이성질체|광학\s*분할|부가염|[가-힣]+산염|염\s*형태|염의|고체\s*상태|고체\s*형태|"
+                         r"crystal|polymorph|amorph|hydrate|solvate|solid[- ]state|\bsalts?\b", re.I)
 _COMP_TITLE = re.compile(r"화합물|유도체|치환된|compound|derivative", re.I)
 _OTHER_TITLE = re.compile(r"조성물|병용|(?<!억)제제|제형|제법|제조\s*방법|제조방법|용출|방출|구강붕해|주사용|정제", re.I)
 _USE_TITLE = re.compile(r"치료제|치료용|치료하는\s*방법|예방|유효성분으로", re.I)
@@ -128,7 +128,7 @@ _USE_TITLE = re.compile(r"치료제|치료용|치료하는\s*방법|예방|유�
 
 def _head(t):
     """발명의 명칭의 첫 덩어리(쉼표·'및' 앞) — 무엇에 대한 특허인지는 대개 여기서 정해진다."""
-    return re.split(r",|\s및\s|\s및|;", str(t or ""), maxsplit=1)[0]
+    return re.split(r",\s+|\s및\s|;", str(t or ""), maxsplit=1)[0]     # 화학명 안의 '[1,2-a]' 같은 쉼표는 자르지 않는다
 
 
 def _kinds(code, title=""):
@@ -363,7 +363,9 @@ def entry_timing(ingredient):
     sub = pt[pt["_key"].isin(keys)]
     if "_single" in sub.columns:
         sub = sub[sub["_single"]]
-    sub = sub[ss.listed_patent_mask(sub) & ss.active_patent_mask(sub["DOMESTIC_PATENT_STATUS"]) & sub["_exp"].notna()]
+    stt = sub["DOMESTIC_PATENT_STATUS"].astype(str)
+    gone = stt.str.contains(r"무효|취하|포기|거절|각하|실효|말소|등록료", na=False)   # 저절로 끝난 것(존속기간만료)만 남긴다
+    sub = sub[ss.listed_patent_mask(sub) & ~gone & sub["_exp"].notna()]
     codes, names, oco = _originals(keys)
     om = (sub["품목기준코드"].astype(str).str.strip().isin(codes) if "품목기준코드" in sub.columns else False) | \
          sub["품목명"].astype(str).str.replace(r"\s+", "", regex=True).isin(names)
@@ -378,6 +380,7 @@ def entry_timing(ingredient):
         title = str(g["DOMESTIC_INVN_NM"].dropna().iloc[0]) if "DOMESTIC_INVN_NM" in g.columns and g["DOMESTIC_INVN_NM"].notna().any() else ""
         ks = _kinds(code, title)
         item = {"특허번호": str(no), "유형": "·".join(ks), "유형(원문)": code, "만료": g["_exp"].max(),
+                "상태": str(g["DOMESTIC_PATENT_STATUS"].iloc[0])[:20],
                 "발명의 명칭": title[:50], "특허권자": str(g["PATENTEE"].iloc[0])[:30] if "PATENTEE" in g.columns else ""}
         if "물질" in ks or "물질기타" in ks:
             block.append(item)
@@ -403,7 +406,7 @@ def entry_timing(ingredient):
                 for x in sorted(lst, key=lambda x: x["만료"], reverse=True)[:6]]
     res = {"가장 빠른 진입(제네릭, 규칙 계산)": _ds(earliest) if pd.notna(earliest) else "지금 가능(자료 기준)",
            "정해진 이유": why, "계산에 쓴 특허": basis,
-           "막는 특허(물질·물질기타)": fmt(block),
+           "막는 특허(물질·물질기타, 이미 끝난 것 포함)": fmt(block),
            "재심사 종료(추정, 오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
            "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)": fmt(avoid),
            "그 밖의 특허(조성·제법·제형 등 — 개별 검토)": fmt(other)}
@@ -422,7 +425,8 @@ def entry_timing(ingredient):
     if isinstance(nt, dict) and "건수" in nt:
         res["경쟁 신호: 통지(허가 신청) 건수"] = {"단일제": nt["단일제"], "최근": nt["최근 신청"][:3]}
     if pd.notna(earliest) and earliest < today:
-        res["참고"] = "계산된 날짜가 이미 지났습니다 — 지금은 물질특허·재심사가 막지 않는 상태(자료 기준)."
+        res["참고"] = (f"계산된 날짜({_ds(earliest)})가 이미 지났습니다 — 지금은 물질특허·재심사가 막지 않는 상태(자료 기준). "
+                     "실제 제네릭 발매 여부는 약가 조회(제네릭 등재 시점)로 확인.")
     return {"결과": res, "규칙(초안)": RULES, "주의": RULE_NOTE + " 존속기간 연장 여부·심판 결과는 이 계산에 없음.",
             "출처": "식약처 특허목록 · 재심사 · 우선판매품목허가 · 통지의약품"}
 
