@@ -497,6 +497,12 @@ jobs:
             python $S v2 "$PWD" v2이번 8603 v2/app.py $mode || true
           done
 
+      - name: v2 AI 외부 도구 확인 (ClinicalTrials.gov·PubMed·Open Targets·FDA·EMA, 공개 자료만)
+        if: inputs.what == 'aiext'
+        run: |
+          python -m pip install --quiet -r v2/requirements.txt
+          python .github/scripts/check_ai_ext.py
+
       - name: 제네릭 등재 예전(약가 전체) vs v2 가벼운 판 — 결과·메모리 (사이트에 쓰지 않음, 공개 자료만)
         if: inputs.what == 'genlight'
         env:

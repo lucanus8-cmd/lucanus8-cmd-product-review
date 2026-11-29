@@ -9,6 +9,7 @@ openpyxl>=3.1
 xlrd>=2.0.1
 python-docx>=1.1
 google-genai>=0.3.0
+anthropic>=2.0
 google-api-python-client>=2.130
 google-auth>=2.30
 requests>=2.31
