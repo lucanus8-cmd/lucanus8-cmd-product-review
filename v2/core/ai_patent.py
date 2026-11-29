@@ -119,7 +119,7 @@ def _ds(v):
 
 # ── 1. 특허 상세 ────────────────────────────────────────────────────────
 # 발명의 명칭으로 보는 특허 성격 (식약처 유형 칸은 '물질기타'처럼 뭉뚱그려지거나 비어 있는 경우가 많다)
-_FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화물|이성질체|광학\s*분할|부가염|[가-힣]+산염|염\s*형태|염의|고체\s*상태|고체\s*형태|"
+_FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화물|이성질체|광학\s*분할|부가염|[가-힣]+산염|염\s*형태|염의|고체\s*상태|고체\s*상?\s*형태|"
                          r"crystal|polymorph|amorph|hydrate|solvate|solid[- ]state|\bsalts?\b", re.I)
 _COMP_TITLE = re.compile(r"화합물|유도체|치환된|compound|derivative", re.I)
 _OTHER_TITLE = re.compile(r"조성물|병용|(?<!억)제제|제형|제법|제조\s*방법|제조방법|용출|방출|구강붕해|주사용|정제", re.I)
