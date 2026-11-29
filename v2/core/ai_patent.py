@@ -122,23 +122,35 @@ def _ds(v):
 _FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화물|이성질체|광학\s*분할|부가염|[가-힣]+산염|염\s*형태|염의|"
                          r"crystal|polymorph|amorph|hydrate|solvate|\bsalts?\b", re.I)
 _COMP_TITLE = re.compile(r"화합물|유도체|치환된|compound|derivative", re.I)
-_OTHER_TITLE = re.compile(r"조성물|병용|제제|제형|제법|제조\s*방법|제조방법|용출|방출|구강붕해|주사용|치료하는 방법", re.I)
+_OTHER_TITLE = re.compile(r"조성물|병용|(?<!억)제제|제형|제법|제조\s*방법|제조방법|용출|방출|구강붕해|주사용|정제", re.I)
+_USE_TITLE = re.compile(r"치료제|치료용|치료하는\s*방법|예방|유효성분으로", re.I)
+
+
+def _head(t):
+    """발명의 명칭의 첫 덩어리(쉼표·'및' 앞) — 무엇에 대한 특허인지는 대개 여기서 정해진다."""
+    return re.split(r",|\s및\s|\s및|;", str(t or ""), maxsplit=1)[0]
 
 
 def _kinds(code, title=""):
     """식약처 유형 칸 + 발명의 명칭 → 성격 목록. 명칭으로 고친 경우 '(명칭으로 판단)'을 붙인다."""
     s_ = pd.Series([code])
     ks = [k for k in ("물질", "물질기타", "물질형태", "용도") if bool(ss.gb_mask(s_, k).iat[0])]
-    t = str(title or "")
+    t, h = str(title or ""), _head(title)
     by = False
-    if _FORM_TITLE.search(t) and any(k in ks for k in ("물질", "물질기타")) or (not ks and _FORM_TITLE.search(t)):
+    if _FORM_TITLE.search(t) and (any(k in ks for k in ("물질", "물질기타")) or not ks):
         # 결정형·염·수화물 등: 형태 특허 (성분 자체가 아님) — 유형 칸이 '물질'이어도
         ks = [k for k in ks if k not in ("물질", "물질기타")] + ["물질형태"]
         by = True
-    elif not ks and _COMP_TITLE.search(t) and not _OTHER_TITLE.search(t):
-        ks, by = ["물질"], True                       # 유형 칸이 비었지만 명칭이 화합물·유도체
-    elif "물질" in ks and _OTHER_TITLE.search(t) and not _COMP_TITLE.search(t):
-        ks = [k for k in ks if k != "물질"] or ["기타"]   # '물질조성' 등인데 명칭이 조성물·병용 — 성분 자체 특허가 아님
+    elif not ks:                                  # 유형 칸이 비었으면 명칭의 첫 덩어리로
+        if _OTHER_TITLE.search(h):
+            pass
+        elif _USE_TITLE.search(h):
+            ks, by = ["용도"], True
+        elif _COMP_TITLE.search(h):
+            ks, by = ["물질"], True
+    elif "물질" in ks and not _COMP_TITLE.search(h) and (_OTHER_TITLE.search(h) or _USE_TITLE.search(h)):
+        ks = [k for k in ks if k != "물질"] + (["용도"] if _USE_TITLE.search(h) else [])   # '물질조성' 등인데 명칭이 조성물·치료용
+        ks = ks or ["기타"]
         by = True
     ks = list(dict.fromkeys(ks)) or ["기타"]
     return ks + (["(명칭으로 판단)"] if by else [])
@@ -297,7 +309,7 @@ def _pms_end(kind, start):
     return pd.NaT, ""
 
 
-def pms_info(ingredient):
+def pms_info(ingredient, company=""):
     keys, _ = _cores(ingredient)
     if not keys:
         return {"결과": "성분을 찾지 못함", "출처": "식약처 재심사"}
@@ -306,6 +318,8 @@ def pms_info(ingredient):
         return {"결과": "재심사 자료 없음(연결 안 됨)", "출처": "식약처 재심사"}
     ap = at._ap_rows(keys, ["품목명", "업체명", "주성분", "주성분(영문)"])
     ap = ap[at._single(ap)]
+    if company:
+        ap = ap[ap["업체명"].astype(str) == company]
     names = set(ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True))
     sub = rj[rj["_n"].isin(names)]
     if sub.empty:
@@ -374,7 +388,7 @@ def entry_timing(ingredient):
         else:
             other.append(item)
     sub_d = max((x["만료"] for x in block), default=pd.NaT)
-    pms = pms_info(ingredient)
+    pms = pms_info(ingredient, company=oco)          # 오리지널 회사 품목의 재심사만 (다른 회사 개량품 재심사는 빼고)
     pr_ = pms.get("결과")
     pms_end = _d(pr_["가장 늦은 종료(추정)"]) if isinstance(pr_, dict) else pd.NaT
     link = patent_link(ingredient)
@@ -390,7 +404,7 @@ def entry_timing(ingredient):
     res = {"가장 빠른 진입(제네릭, 규칙 계산)": _ds(earliest) if pd.notna(earliest) else "지금 가능(자료 기준)",
            "정해진 이유": why, "계산에 쓴 특허": basis,
            "막는 특허(물질·물질기타)": fmt(block),
-           "재심사 종료(추정)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
+           "재심사 종료(추정, 오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
            "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)": fmt(avoid),
            "그 밖의 특허(조성·제법·제형 등 — 개별 검토)": fmt(other)}
     pr = link.get("우판권", {})
@@ -421,7 +435,7 @@ TOOLS = [
     {"name": "patent_link", "description": "성분의 허가특허연계 공개 목록: 통지의약품(제네릭 허가 신청 통지 — 건수·함량·제형·신청일, 회사명 비공개)과 우선판매품목허가(우판권 — 품목·업체·동일의약품 판매금지 기간·진행 중 여부).",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
     {"name": "pms_info", "description": "성분 단일제 품목의 재심사(PMS) 구분·시작일·종료(구분 기간으로 추정)·마지막 보고기한·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
-     "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
+     "parameters": {"type": "object", "properties": {"ingredient": _S, "company": _S}, "required": ["ingredient"]}},
     {"name": "entry_timing", "description": "제네릭이 가장 빨리 나올 수 있는 시점을 규칙대로 계산: 물질특허(물질기타 포함) 만료와 재심사 종료 중 늦은 날 + 우판권 판매금지 기간, 회피 가능할 수 있는 염·결정형·용도 특허는 따로. 진입 시점은 직접 계산하지 말고 이 도구로.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
 ]

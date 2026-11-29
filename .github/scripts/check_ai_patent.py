@@ -37,7 +37,7 @@ for ing in ING:
         print(f"{'❌' if err else '·'} {ing} {name} {ts[-1]:.2f}s {len(s):,}자")
         if name == "entry_timing":
             rr = res.get("결과", {})
-            print(f"   ▶ 진입 {rr.get('가장 빠른 진입(제네릭, 규칙 계산)')} ({rr.get('정해진 이유')}) · 재심사 {rr.get('재심사 종료(추정)')} · {rr.get('계산에 쓴 특허')}")
+            print(f"   ▶ 진입 {rr.get('가장 빠른 진입(제네릭, 규칙 계산)')} ({rr.get('정해진 이유')}) · 재심사 {rr.get('재심사 종료(추정, 오리지널 품목)')} · {rr.get('계산에 쓴 특허')}")
             for k in ("막는 특허(물질·물질기타)", "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)"):
                 print(f"     {k}: " + "; ".join(f"{x['특허번호']} {x['유형']} {x['만료']} {x['발명의 명칭'][:24]}" for x in rr.get(k, [])[:4]))
             if "우판권 없는 회사의 동일의약품 진입" in rr:
