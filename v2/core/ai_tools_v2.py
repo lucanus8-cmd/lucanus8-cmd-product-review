@@ -304,7 +304,7 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"name": _S}, "required": ["name"]}},
     {"name": "approval_info", "description": "성분의 국내 허가 정보: 품목 수, 업체 수, 신약 품목, 최초·최근 허가.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
-    {"name": "patent_expiry", "description": "성분의 식약처 등재 특허 만료일(물질·염형태·물질기타·용도), 단일제 기준.",
+    {"name": "patent_expiry", "description": "성분의 식약처 등재 특허 유형별 최종 만료일만(물질·염형태·물질기타·용도), 단일제 기준. 특허번호·특허권자·유형 뜻은 patent_detail, 진입 시점은 entry_timing.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
     {"name": "price_summary", "description": "성분의 심평원 약가: 급여 품목 수, 상한금액 최고·최저, 첫 등재일, 연도별 급여 품목 수.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},

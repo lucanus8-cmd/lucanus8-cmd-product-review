@@ -497,6 +497,23 @@ jobs:
             python $S v2 "$PWD" v2이번 8603 v2/app.py $mode || true
           done
 
+      - name: v2 AI 특허 상세·통지·우판·재심사·진입 시점 도구 (공개 자료만, 사이트에 쓰지 않음)
+        if: inputs.what == 'aipatent'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests
+          python - <<'PY'
+          import base64, json, os, sys
+          sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
+          import gsheet
+          os.makedirs(".streamlit", exist_ok=True)
+          open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
+          import bootstrap
+          print("자료 만들기:", bootstrap._do_build(only={"approval", "patent"}, force=True))
+          PY
+          python .github/scripts/check_ai_patent.py
+
       - name: 통지의약품·우선판매품목허가 목록 받기 시험 (공개 자료, 저장 안 함)
         if: inputs.what == 'plink'
         run: |
