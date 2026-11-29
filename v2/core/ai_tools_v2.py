@@ -317,7 +317,7 @@ TOOLS = [
                                                     "patent_by_year": {"type": "integer"}, "disease": _S, "source": _S}}},
     {"name": "dmf_info", "description": "성분의 식약처 DMF(원료) 등록 건수, 신청인, 최근 12개월과 그 전 12개월 등록 수.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
-    {"name": "clinical_summary", "description": "성분의 식약처 임상시험 승인: 건수, 단계별(생동·1상·3상 등), 최근 24개월, 최근 승인 목록.",
+    {"name": "clinical_summary", "description": "성분 하나의 식약처 임상시험 승인 요약(성분명으로만 찾음): 건수, 단계별(생동·1상·3상 등), 최근 24개월, 최근 승인 목록. 질환·코드명·개발사·기간으로 찾으려면 clinical_search.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
 ]
 

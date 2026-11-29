@@ -11,6 +11,7 @@ import time
 import streamlit as st
 
 import gemini_ai
+from core import ai_clin as clin
 from core import ai_ext_tools as ext
 from core import ai_tools_v2 as at
 
@@ -25,7 +26,10 @@ SYSTEM = (
     "- 숫자 뒤에는 [출처]를 붙인다(예: [식약처 특허], [IQVIA 요약]).\n"
     "- 일반 지식(기전·임상적 의미 등)을 보탤 때는 '(일반 지식)'이라고 따로 표시한다.\n"
     "- 표로 정리하면 좋은 내용은 마크다운 표로 쓴다. 끝에 한두 줄로 결론(개발 관점 시사점)을 쓴다.\n"
-    "- 도구를 부르기 전에 '찾아보겠습니다' 같은 글은 쓰지 말고 바로 부른다."
+    "- 도구를 부르기 전에 '찾아보겠습니다' 같은 글은 쓰지 말고 바로 부른다.\n"
+    "- 필요한 도구는 한 번에 같이 부른다. 같은 도구를 같은 값으로 다시 부르지 않는다.\n"
+    "- 질환·적응증·개발코드·개발사·기간으로 임상을 찾을 때는 clinical_search 를 쓴다(clinical_summary 는 성분 하나 요약).\n"
+    "- 도구로 할 수 없는 것은 억지로 찾지 말고, 사이트의 어느 화면에서 볼 수 있는지 안내한다."
 )
 SYS_SITE = "\n- 이번 대화는 '사이트 자료만'이다. 해외 허가·논문·해외 임상은 도구가 없으니 말하려면 '(일반 지식)'으로 표시한다."
 SYS_EXT = ("\n- 외부 공식 자료 도구(ctgov_trials·pubmed_papers·open_targets·fda_info·ema_info)도 쓸 수 있다. "
@@ -79,7 +83,7 @@ scope = sel[2].radio("자료 범위", ["사이트 자료만", "사이트 + 외�
                      help="외부: ClinicalTrials.gov · PubMed · Open Targets · FDA · EMA. 밖으로는 약·질환 이름(영문)만 나가고, "
                           "매출·약가 같은 사이트 숫자는 보내지 않습니다.")
 use_ext = scope != "사이트 자료만"
-TOOL_DEFS = at.TOOLS + (ext.TOOLS if use_ext else [])
+TOOL_DEFS = at.TOOLS + clin.TOOLS + (ext.TOOLS if use_ext else [])
 SYS = SYSTEM + (SYS_EXT if use_ext else SYS_SITE)
 
 if prov == "Claude" and not HAS_C:
@@ -90,7 +94,7 @@ if prov == "Gemini" and not HAS_G:
     st.stop()
 
 top = st.columns([3, 1])
-top[0].caption(f"도구 {len(TOOL_DEFS)}개 (사이트: 허가·특허·약가·매출 요약·효능·후보 찾기·DMF·임상"
+top[0].caption(f"도구 {len(TOOL_DEFS)}개 (사이트: 허가·특허·약가·매출 요약·효능·후보 찾기·DMF·임상·임상 검색"
                + (" / 외부: 임상 등록·논문·표적·FDA·EMA" if use_ext else "") + ") · 매출은 요약 숫자만 AI 에 보냅니다")
 if top[1].button("🧹 대화 지우기", use_container_width=True):
     ss_["ai_chat"] = []
@@ -139,7 +143,8 @@ _TRANSIENT = ("UNAVAILABLE", "503", "overloaded", "DEADLINE", "INTERNAL", "500")
 def _run_tool(name, args, used, status):
     status.update(label=f"찾는 중: {'🌐 ' if name in ext.FUNCS else ''}{name} {json.dumps(args, ensure_ascii=False)[:60]}")
     t0 = time.time()
-    res = ext.call(name, args) if name in ext.FUNCS else at.call(name, args)
+    res = (ext.call(name, args) if name in ext.FUNCS else clin.call(name, args) if name in clin.FUNCS
+           else at.call(name, args))
     used.append({"name": name, "args": args, "ms": int((time.time() - t0) * 1000)})
     return json.loads(json.dumps(res, ensure_ascii=False, default=str))
 
