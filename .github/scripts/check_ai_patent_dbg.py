@@ -1,5 +1,5 @@
-"""진입 시점이 틀린 성분의 특허 줄을 그대로 펼쳐 본다 (공개 특허·허가 자료만, 사이트에 쓰지 않음)."""
-import os, sys, warnings, logging
+"""진입 시점이 틀린 성분의 특허 줄을 좁혀 펼쳐 본다 (공개 특허·허가 자료만, 사이트에 쓰지 않음)."""
+import os, re, sys, warnings, logging
 warnings.filterwarnings("ignore"); logging.disable(logging.WARNING)
 sys.path.insert(0, "v2"); sys.path.insert(0, ".")
 import pandas as pd
@@ -8,25 +8,30 @@ ss._ensure = lambda *a, **k: None
 from core import ai_patent as P
 from core import ai_tools_v2 as at
 
-for ing in (os.environ.get("DBG_ING") or "다파글리플로진").split(","):
-    print(f"\n════ {ing}")
+pt = ss.load_patent()
+print("특허 표 칸:", [c for c in pt.columns][:30])
+for ing, brand in [x.split(":") for x in (os.environ.get("DBG_ING") or "다파글리플로진:포시가").split(",")]:
+    print(f"\n════ {ing} ({brand})")
     keys, cores = P._cores(ing)
-    print("성분키", keys, "· 핵심", cores)
     codes, names, oco = P._originals(keys)
-    print("오리지널 회사", oco, "· 품목", sorted(names)[:8], "· 코드", sorted(codes)[:8])
-    ap = at._ap_rows(keys, ["품목기준코드", "품목명", "업체명", "허가일자", "신약구분", "주성분"])
-    ap = ap[ap["신약구분"].astype(str).str.strip() == "신약"]
-    print("신약 품목:")
-    for _, r in ap.sort_values("허가일자").head(12).iterrows():
-        print("   ", r["허가일자"], r["업체명"], r["품목명"][:30], "|", str(r["주성분"])[:60], "| 단일", bool(at._single(ap.loc[[_]]).iloc[0]))
-    pt = ss.load_patent()
-    sub = pt[pt["_key"].isin(keys)].copy()
-    sub["_listed"] = ss.listed_patent_mask(sub).values
-    cols = [c for c in ("품목명", "품목기준코드", "주성분", "_single", "_key") if c in sub.columns]
-    print(f"특허 줄 {len(sub)} · 칸 {list(pt.columns)[:40]}")
-    for no, g in sub.groupby("DOMESTIC_PATENT_NO", sort=False):
-        t = str(g["DOMESTIC_INVN_NM"].dropna().iloc[0])[:45] if g["DOMESTIC_INVN_NM"].notna().any() else ""
-        print(f" ▸ {no} [{g['PATENT_GB_CODE'].iloc[0]}] {P._kinds(str(g['PATENT_GB_CODE'].iloc[0]), t)} 만료 {g['_exp'].max()} "
-              f"상태 {set(g['DOMESTIC_PATENT_STATUS'].astype(str))} 등재 {g['_listed'].any()} | {t}")
-        for _, r in g.head(4).iterrows():
-            print("      ", " | ".join(str(r[c])[:50] for c in cols))
+    print("성분키", keys, "· 핵심", cores, "· 오리지널", oco, sorted(names)[:6])
+    # ① entry_timing 이 실제로 쓰는 줄 (단일·등재·죽지 않음·오리지널 품목)
+    sub = pt[pt["_key"].isin(keys)]
+    sub = sub[sub["_single"]] if "_single" in sub.columns else sub
+    gone = sub["DOMESTIC_PATENT_STATUS"].astype(str).str.contains(r"무효|취하|포기|거절|각하|실효|말소|등록료", na=False)
+    lm = ss.listed_patent_mask(sub)
+    om = sub["품목명"].astype(str).str.replace(r"\s+", "", regex=True).isin(names)
+    print(f"① 단일 줄 {len(sub)} · 등재 {int(lm.sum())} · 죽은 {int(gone.sum())} · 오리지널 품목 {int(om.sum())}")
+    for no, g in sub[om].groupby("DOMESTIC_PATENT_NO", sort=False):
+        t = str(g["DOMESTIC_INVN_NM"].dropna().iloc[0])[:40] if g["DOMESTIC_INVN_NM"].notna().any() else ""
+        print(f"   {no} [{g['PATENT_GB_CODE'].iloc[0]}] 만료 {str(g['_exp'].max())[:10]} 상태 {sorted(set(g['DOMESTIC_PATENT_STATUS'].astype(str)))} "
+              f"등재 {bool(lm[g.index].any())} 품목 {sorted(set(g['품목명'].astype(str)))[:2]} 주성분 {str(g['주성분'].iloc[0])[:40] if '주성분' in g else ''} | {t}")
+    # ② 상표명 품목의 모든 특허 줄 (성분키·단일 판정과 무관하게)
+    b = pt[pt["품목명"].astype(str).str.contains(brand, regex=False)]
+    print(f"② '{brand}' 품목 특허 줄 {len(b)} · 성분키 {sorted(set(b['_key'].astype(str)))} · 단일 {b['_single'].value_counts().to_dict() if '_single' in b else '-'}")
+    lb = ss.listed_patent_mask(b)
+    for no, g in b.groupby("DOMESTIC_PATENT_NO", sort=False):
+        t = str(g["DOMESTIC_INVN_NM"].dropna().iloc[0])[:40] if g["DOMESTIC_INVN_NM"].notna().any() else ""
+        print(f"   {no} [{g['PATENT_GB_CODE'].iloc[0]}] {P._kinds(str(g['PATENT_GB_CODE'].iloc[0]), t)} 만료 {str(g['_exp'].max())[:10]} "
+              f"상태 {sorted(set(g['DOMESTIC_PATENT_STATUS'].astype(str)))} 등재 {bool(lb[g.index].any())} 키 {sorted(set(g['_key'].astype(str)))} "
+              f"단일 {sorted(set(g['_single']))} 품목 {sorted(set(g['품목명'].astype(str)))[:2]} | {t}")
