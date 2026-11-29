@@ -113,7 +113,7 @@ if "sugg_view" not in st.session_state and st.query_params.get("view") in _VIEW_
     st.session_state["sugg_view"] = _VIEW_Q[st.query_params.get("view")]
 view = c.radio("보기", VIEWS, horizontal=True, key="sugg_view")
 if view == V_OVS:
-    st.markdown("#### ① 해외 허가 비교 — 해외에서는 허가됐지만 국내에는 아직 없는 약")
+    st.markdown("#### ① 해외 허가 비교")
     ag = st.radio("허가 기관", ["미국 FDA", "유럽 EMA"], horizontal=True, key="ovs_agency")
     if ag == "유럽 EMA":
         import ema_view
@@ -209,7 +209,7 @@ for col in atc_lv:
 if atc_lv:
     m["ATC"] = m[atc_lv[0]]
 
-st.markdown("#### ② 국내 오리지널 현황 — 특허 만료와 시장 규모")
+st.markdown("#### ② 국내 오리지널 현황")
 st.markdown("**필터 조건**")
 f1, f2, f3 = st.columns(3)
 min_size = f1.number_input("① 최소 시장규모(억, 최신연도)", value=50, step=10, min_value=0)
