@@ -1,4 +1,5 @@
 # 식약처 의약품안전나라 '통지의약품'·'우선판매품목허가 의약품' 목록(공개 자료)을 매일 받아 'data' 가지 plink/ 에 저장한다.
+# 재심사(PMS) 구글 시트도 품목별 한 줄로 정리해 'data' 가지 pms/ 에 저장한다(사이트가 큰 시트를 통째로 읽지 않게).
 # DMF 받기(fetch-dmf.yml)와 같은 방식. 사이트 코드가 있는 main 가지의 사이트 파일은 건드리지 않는다.
 # 매출 자료는 읽지도 적지도 않는다.
 name: fetch-patentlink
@@ -47,12 +48,24 @@ jobs:
           OUT: out/plink/priority.csv
         run: python .github/scripts/fetch_patentlink.py
 
+      - name: 재심사(PMS) 품목별 정리 파일 만들기
+        id: pms
+        continue-on-error: true          # 실패해도 통지·우판 저장은 그대로 한다 (어제 재심사 파일이 남는다)
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          OUT: out/pms/pms_items.csv
+        run: |
+          python -m pip install --quiet pandas google-api-python-client google-auth
+          python .github/scripts/build_pms.py
+
       - name: 받은 파일 남기기 (Actions 화면에서 내려받기)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: plink
-          path: out/plink/
+          path: |
+            out/plink/
+            out/pms/
           if-no-files-found: ignore
           retention-days: 7
 
@@ -67,12 +80,15 @@ jobs:
           mkdir -p plink
           cp ../out/plink/*.csv ../out/plink/*.json plink/
           git add plink
+          if [ -f ../out/pms/pms_items.csv ]; then
+            mkdir -p pms && cp ../out/pms/pms_items.csv ../out/pms/pms_items_meta.json pms/ && git add pms
+          fi
           # 받은 시각만 바뀐 날은 저장하지 않는다
-          if git diff --cached --quiet -- plink/notice.csv plink/priority.csv; then
+          if git diff --cached --quiet -- plink/notice.csv plink/priority.csv pms/pms_items.csv; then
             echo "어제와 같다 — 저장 안 함"
             exit 0
           fi
-          git commit -qm "통지·우판 목록 $(date -u -d '+9 hours' +%Y-%m-%d)"
+          git commit -qm "통지·우판·재심사 목록 $(date -u -d '+9 hours' +%Y-%m-%d)"
           git push -q origin data
           echo "저장함"
 
