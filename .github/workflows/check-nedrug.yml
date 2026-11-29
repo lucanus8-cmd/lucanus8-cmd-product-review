@@ -513,7 +513,7 @@ jobs:
           print("자료 만들기:", bootstrap._do_build(only={"approval", "patent"}, force=True))
           PY
           [ -n "${{ inputs.words }}" ] || python .github/scripts/check_ai_patent.py
-          DBG_ING="${{ inputs.words }}" python .github/scripts/check_ai_patent_dbg.py || true
+          [ -z "${{ inputs.words }}" ] || DBG_ING="${{ inputs.words }}" python .github/scripts/check_ai_patent_dbg.py || true
 
       - name: 통지의약품·우선판매품목허가 목록 받기 시험 (공개 자료, 저장 안 함)
         if: inputs.what == 'plink'

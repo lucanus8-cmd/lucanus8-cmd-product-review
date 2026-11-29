@@ -124,6 +124,9 @@ _FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화
 _COMP_TITLE = re.compile(r"화합물|유도체|치환된|compound|derivative", re.I)
 _OTHER_TITLE = re.compile(r"조성물|병용|(?<!억)제제|제형|제법|제조\s*방법|제조방법|용출|방출|구강붕해|주사용|정제", re.I)
 _USE_TITLE = re.compile(r"치료제|치료용|치료하는\s*방법|예방|유효성분으로", re.I)
+# 'C-아릴 글루코시드 SGLT2 억제제'처럼 화합물을 작용으로 부른 명칭 (조성물·병용·치료 말이 없을 때만)
+_AGENT_TITLE = re.compile(r"(억제제|저해제|길항제|작용제|효능제|차단제|조절제|활성화제|inhibitors?|antagonists?|agonists?)\s*$", re.I)
+_MIX_TITLE = re.compile(r"포함|조성|병용|조합|복합|치료|투여|제형|(?<!억)제제|combination|composition", re.I)
 
 
 def _head(t):
@@ -147,6 +150,8 @@ def _kinds(code, title=""):
         elif _USE_TITLE.search(h):
             ks, by = ["용도"], True
         elif _COMP_TITLE.search(h):
+            ks, by = ["물질"], True
+        elif _AGENT_TITLE.search(h.strip()) and not _MIX_TITLE.search(t):
             ks, by = ["물질"], True
     elif "물질" in ks and not _COMP_TITLE.search(h) and (_OTHER_TITLE.search(h) or _USE_TITLE.search(h)):
         ks = [k for k in ks if k != "물질"] + (["용도"] if _USE_TITLE.search(h) else [])   # '물질조성' 등인데 명칭이 조성물·치료용
@@ -446,6 +451,17 @@ def entry_timing(ingredient):
             avoid.append(item)
         else:
             other.append(item)
+    # 같은 특허가 다른 성분의 단일제 품목에도 붙어 있으면(예: 다파글리플로진 품목에 삭사글립틴 물질특허)
+    # 그 성분의 특허일 가능성이 커서, 이 성분에만 붙은 물질특허가 있으면 계산에서 뺀다.
+    elsewhere = []
+    if block and "_single" in pt.columns:
+        nos = [x["특허번호"] for x in block]
+        oth = pt[pt["DOMESTIC_PATENT_NO"].astype(str).isin(nos) & pt["_single"] & ~pt["_key"].isin(keys)]
+        okeys = oth.groupby(oth["DOMESTIC_PATENT_NO"].astype(str))["_key"].agg(lambda v: sorted(set(map(str, v)))[:3]).to_dict()
+        own = [x for x in block if x["특허번호"] not in okeys]
+        if own and len(own) < len(block):
+            elsewhere = [{**x, "다른 성분 품목": okeys[x["특허번호"]]} for x in block if x["특허번호"] in okeys]
+            block = own
     sub_d = max((x["만료"] for x in block), default=pd.NaT)
     pms = pms_info(ingredient, company=oco)          # 오리지널 회사 품목의 재심사만 (다른 회사 개량품 재심사는 빼고)
     pr_ = pms.get("결과")
@@ -466,7 +482,21 @@ def entry_timing(ingredient):
            "재심사 종료(오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
            "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)": fmt(avoid),
            "그 밖의 특허(조성·제법·제형 등 — 개별 검토)": fmt(other)}
+    if elsewhere:
+        res["다른 성분 특허로 보여 계산에서 뺀 물질특허"] = fmt(elsewhere)
     pr = link.get("우판권", {})
+    # 우판권(단일제)이 이미 시작됐다면 실제로 제네릭이 나온 날 — 계산보다 빠르면 특허 심판 등으로 넘은 것
+    starts = [_d(re.findall(r"\d{4}-\d{2}-\d{2}", g["판매금지 기간"])[0]) for g in pr.get("묶음(성분·함량·제형·기간)", [])
+              if g.get("구성") == "단일제" and re.findall(r"\d{4}-\d{2}-\d{2}", g.get("판매금지 기간", ""))]
+    starts = [d for d in starts if pd.notna(d)]
+    if starts and min(starts) <= today:
+        first = min(starts)
+        res["실제 첫 제네릭 판매(우판권 시작)"] = _ds(first)
+        if pd.notna(earliest) and first < earliest:
+            late = [x["특허번호"] for x in block if x["만료"] > first]
+            res["계산과 실제가 다름"] = (f"우판권 제네릭이 {_ds(first)}에 계산({_ds(earliest)})보다 먼저 나왔습니다. "
+                                    f"그 뒤에 끝나는 막는 특허({', '.join(late) or '재심사'})는 특허 심판(무효·회피)·존속기간 연장 무효 등으로 "
+                                    "넘었을 수 있습니다(심판 결과는 이 자료에 없음 — 확인 필요). 실제 진입은 우판권 날짜를 근거로 말하세요.")
     live = [g for g in pr.get("묶음(성분·함량·제형·기간)", []) if g.get("구성") == "단일제" and g.get("상태") in ("진행 중", "예정")]
     if live:
         ends = [_d(re.findall(r"\d{4}-\d{2}-\d{2}", g["판매금지 기간"])[-1]) for g in live
