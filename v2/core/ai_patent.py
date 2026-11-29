@@ -26,7 +26,8 @@ MAXN = 15
 
 KIND_MEANING = {
     "물질": "성분 자체를 막는 특허 — 만료 전에는 같은 성분 제네릭 불가(회피 어려움)",
-    "물질기타": "물질(기타) — 항체 등에서는 성분 자체 특허일 수 있어 물질특허처럼 본다. 단, 발명의 명칭이 결정형·염·수화물이면 형태 특허로 본다",
+    "물질기타": "물질(기타) — 항체 등에서는 성분 자체 특허일 수 있어 물질특허처럼 본다",
+    "(명칭으로 판단)": "식약처 유형 칸이 비었거나 뭉뚱그려져 있어 발명의 명칭(결정형·염·화합물·조성물 등)으로 성격을 고쳐 본 것 — 확인 필요",
     "물질형태": "염·수화물·이성체·결정형 등 그 형태만 막는 특허 — 다른 염·형태로 회피 가능할 수 있음",
     "용도": "그 적응증(용도)만 막는 특허 — 그 적응증을 빼고 허가받는 방식으로 회피 가능할 수 있음",
     "기타": "조성물·제형·제법 등 — 처방·제법을 달리해 회피 가능한지 개별 검토",
@@ -117,16 +118,30 @@ def _ds(v):
 
 
 # ── 1. 특허 상세 ────────────────────────────────────────────────────────
-_FORM_TITLE = re.compile(r"결정|다형|염\b|염의|염 |수화물|용매화물|무정형|공결정|이성질체|이성체|crystal|polymorph|salt|hydrate|solvate", re.I)
+# 발명의 명칭으로 보는 특허 성격 (식약처 유형 칸은 '물질기타'처럼 뭉뚱그려지거나 비어 있는 경우가 많다)
+_FORM_TITLE = re.compile(r"결정|다형|공결정|무정형|수화물|용매화물|이성질체|광학\s*분할|부가염|[가-힣]+산염|염\s*형태|염의|"
+                         r"crystal|polymorph|amorph|hydrate|solvate|\bsalts?\b", re.I)
+_COMP_TITLE = re.compile(r"화합물|유도체|치환된|compound|derivative", re.I)
+_OTHER_TITLE = re.compile(r"조성물|병용|제제|제형|제법|제조\s*방법|제조방법|용출|방출|구강붕해|주사용|치료하는 방법", re.I)
 
 
 def _kinds(code, title=""):
-    s = pd.Series([code])
-    ks = [k for k in ("물질", "물질기타", "물질형태", "용도") if bool(ss.gb_mask(s, k).iat[0])]
-    if "물질기타" in ks and _FORM_TITLE.search(str(title or "")):
-        ks = [("물질형태" if k == "물질기타" else k) for k in ks]   # 발명의 명칭이 결정형·염 등 → 형태 특허로
-        ks = list(dict.fromkeys(ks + ["(명칭으로 판단)"]))
-    return ks or ["기타"]
+    """식약처 유형 칸 + 발명의 명칭 → 성격 목록. 명칭으로 고친 경우 '(명칭으로 판단)'을 붙인다."""
+    s_ = pd.Series([code])
+    ks = [k for k in ("물질", "물질기타", "물질형태", "용도") if bool(ss.gb_mask(s_, k).iat[0])]
+    t = str(title or "")
+    by = False
+    if _FORM_TITLE.search(t) and any(k in ks for k in ("물질", "물질기타")) or (not ks and _FORM_TITLE.search(t)):
+        # 결정형·염·수화물 등: 형태 특허 (성분 자체가 아님) — 유형 칸이 '물질'이어도
+        ks = [k for k in ks if k not in ("물질", "물질기타")] + ["물질형태"]
+        by = True
+    elif not ks and _COMP_TITLE.search(t) and not _OTHER_TITLE.search(t):
+        ks, by = ["물질"], True                       # 유형 칸이 비었지만 명칭이 화합물·유도체
+    elif "물질" in ks and _OTHER_TITLE.search(t) and not _COMP_TITLE.search(t):
+        ks = [k for k in ks if k != "물질"] or ["기타"]   # '물질조성' 등인데 명칭이 조성물·병용 — 성분 자체 특허가 아님
+        by = True
+    ks = list(dict.fromkeys(ks)) or ["기타"]
+    return ks + (["(명칭으로 판단)"] if by else [])
 
 
 def patent_detail(ingredient, include_combo=False):
@@ -314,10 +329,16 @@ def pms_info(ingredient):
 
 # ── 4. 제네릭 진입 시점 계산 ─────────────────────────────────────────────
 def _originals(keys):
-    ap = at._ap_rows(keys, ["품목기준코드", "품목명", "신약구분", "주성분", "주성분(영문)"])
+    """오리지널 = 단일제 '신약' 품목 중 가장 먼저 허가된 품목의 회사 — 그 회사의 신약 품목만."""
+    ap = at._ap_rows(keys, ["품목기준코드", "품목명", "업체명", "허가일자", "신약구분", "주성분", "주성분(영문)"])
     ap = ap[at._single(ap) & (ap["신약구분"].astype(str).str.strip() == "신약")]
+    if ap.empty:
+        return set(), set(), ""
+    d = pd.to_datetime(ap["허가일자"].astype(str).str.replace(r"[^0-9]", "", regex=True).str[:8], format="%Y%m%d", errors="coerce")
+    first_co = ap.loc[d.idxmin(), "업체명"] if d.notna().any() else ap["업체명"].iloc[0]
+    ap = ap[ap["업체명"] == first_co]
     return (set(ap["품목기준코드"].astype(str).str.strip()),
-            set(ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True)))
+            set(ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True)), str(first_co))
 
 
 def entry_timing(ingredient):
@@ -329,10 +350,10 @@ def entry_timing(ingredient):
     if "_single" in sub.columns:
         sub = sub[sub["_single"]]
     sub = sub[ss.listed_patent_mask(sub) & ss.active_patent_mask(sub["DOMESTIC_PATENT_STATUS"]) & sub["_exp"].notna()]
-    codes, names = _originals(keys)
+    codes, names, oco = _originals(keys)
     om = (sub["품목기준코드"].astype(str).str.strip().isin(codes) if "품목기준코드" in sub.columns else False) | \
          sub["품목명"].astype(str).str.replace(r"\s+", "", regex=True).isin(names)
-    basis = "오리지널(신약) 품목의 등재 특허"
+    basis = f"오리지널({oco}) 품목의 등재 특허"
     if om.any():
         sub = sub[om]
     else:
@@ -346,6 +367,8 @@ def entry_timing(ingredient):
                 "발명의 명칭": title[:50], "특허권자": str(g["PATENTEE"].iloc[0])[:30] if "PATENTEE" in g.columns else ""}
         if "물질" in ks or "물질기타" in ks:
             block.append(item)
+        elif "물질형태" in ks and not any(k in ks for k in ("물질", "물질기타")):
+            avoid.append(item)
         elif "물질형태" in ks or "용도" in ks:
             avoid.append(item)
         else:
