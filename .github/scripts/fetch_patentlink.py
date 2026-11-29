@@ -72,7 +72,7 @@ def parse(text):
                 r[i] = r[i][len(h):].strip()
         rows.append(r)
         a = tr.xpath(".//a/@href | .//*[@onclick]/@onclick")
-        links.append(" ".join(a)[:200])
+        links.append(" ".join(a)[:400])
     m = re.search(r"총\s*([\d,]+)\s*건", doc.text_content())
     total = int(m.group(1).replace(",", "")) if m else None
     return total, hdr, rows, links
@@ -100,13 +100,14 @@ def main():
     if MAX_PAGES:
         pages = min(pages, MAX_PAGES)
     print(f"한 쪽 {limit}줄 · {pages}쪽을 받는다")
-    rows = list(first)
+    rows, all_links = list(first), list(flinks)
     for pg in range(2, pages + 1):
-        _, _, r, _ = parse(get(sess, pg, limit))
+        _, _, r, lk = parse(get(sess, pg, limit))
         if not r:
             print(f"{pg}쪽이 비었다 — 여기서 멈춘다")
             break
         rows.extend(r)
+        all_links.extend(lk)
         time.sleep(0.4)
 
     width = max(len(hdr), max(len(r) for r in rows))
@@ -114,6 +115,10 @@ def main():
     rows = [(r + [""] * width)[:width] for r in rows]
     if hdr and hdr[0] in ("순번", "연번", "번호"):          # 순번은 날마다 바뀌므로 뺀다
         hdr, rows = hdr[1:], [r[1:] for r in rows]
+    # 줄 안 링크의 품목기준코드(getItemDetail?itemSeq=…) — 허가 자료와 이어 회사명을 알 수 있다
+    if any(re.search(r"itemSeq=(\d+)", x or "") for x in all_links):
+        hdr = hdr + ["품목기준코드"]
+        rows = [r + [(re.search(r"itemSeq=(\d+)", lk or "") or [None, ""])[1]] for r, lk in zip(rows, all_links)]
     # 통지는 같은 성분·함량·제형·날짜가 여러 건일 수 있다(회사가 달라서) — 중복을 지우지 않는다.
     # 쪽 경계에서 같은 줄이 두 번 나오는지만 본다(받은 줄 수 = 화면 건수 확인으로)
     print(f"받은 줄 {len(rows):,} · 화면 총 {total}건 · {time.time() - t0:.0f}초")
@@ -154,6 +159,9 @@ def main():
         c = Counter(r[ii] for r in rows)
         print(f"성분 수 {len(c):,} · 많은 성분: {c.most_common(8)}")
         up = [r for r in rows if "유파다시티닙" in r[ii]]
+        if "품목기준코드" in hdr:
+            k = hdr.index("품목기준코드")
+            print(f"품목기준코드 있는 줄 {sum(1 for r in rows if r[k]):,} / {len(rows):,}")
         print(f"유파다시티닙 {len(up)}줄: " + " / ".join(" | ".join(x[:30] for x in r) for r in up[:25]))
     print(f"파일 {OUT} · {os.path.getsize(OUT) / 1e3:.0f}KB")
     return 0
