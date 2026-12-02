@@ -60,8 +60,17 @@ def main():
             m = re.search(r"서버 메모리 지금 ([\d,]+) MB", f.inner_text("body"))
             b = re.search(r"v2-\d{4}-\d{2}-\d{2}-\w", f.inner_text("body"))
             print(f"★ {lab}: 서버 메모리 {m.group(1) if m else '?'} MB" + (f" · 버전 {b.group(0)}" if b else ""), flush=True)
+            try:      # 상태 표의 자료별 '파일 있음/없음 · 받은 시각' (숫자 자료는 없음 — 시각만)
+                t = f.locator("[data-testid='stDataFrame'] table").first.text_content(timeout=5000) or ""
+                for nm in ("허가", "특허", "임상", "약가", "공단협상", "매출 IQVIA", "매출 UBIST"):
+                    mm = re.search(re.escape(nm) + r"(있음|없음)(\d{4}-\d{2}-\d{2} \d{2}:\d{2})?", t)
+                    print(f"     {nm}: {mm.group(1) if mm else '?'} {mm.group(2) or '' if mm else ''}", flush=True)
+            except Exception as e:
+                print(f"     (상태 표 못 읽음: {type(e).__name__})", flush=True)
 
         read("처음 (지금 상태)")
+        if os.environ.get("ONLY_READ"):
+            br.close(); return
         for name, extra in [("제품 종합분석", None), ("제품 제안", None), ("특허 분석", None), ("임상 분석", None),
                             ("약가 분석", None), ("매출 분석", "📊 매출 분석 불러오기")]:
             f = frame(pg)

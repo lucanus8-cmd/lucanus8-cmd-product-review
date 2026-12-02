@@ -600,6 +600,7 @@ jobs:
         env:
           APP_URL: https://k3xpfjhkk57x8l5kmxsxmw.streamlit.app/
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          ONLY_READ: ${{ inputs.words }}
         run: python .github/scripts/check_live_mem.py
 
       - name: 매출 분석 DuckDB(v2 새) vs 표 전체(v2 예전) — 자료 대조 + 화면 4개 (사이트에 쓰지 않음, 매출 숫자 안 적음)
