@@ -8,8 +8,16 @@ name: keep-alive
 
 on:
   schedule:
-    - cron: "17 */2 * * *"     # 2시간마다 — 앱이 식지 않게
+    # GitHub 예약은 밀리거나 빠지는 일이 잦다(2시간마다로 걸었더니 하루 2~4번만 돌았다).
+    # 그래서 30분마다 시도하게 걸어 둔다 — 몇 번 빠져도 12시간 넘게 비지 않도록. 정시(:00)는 붐벼서 피한다.
+    - cron: "23 * * * *"
+    - cron: "53 * * * *"
   workflow_dispatch:            # Actions 탭에서 수동 실행
+
+# 앞 실행이 아직 돌고 있으면 새 실행은 그 뒤에 차례로 돈다(겹쳐 돌지 않음)
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
 
 jobs:
   visit:
