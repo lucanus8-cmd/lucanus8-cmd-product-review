@@ -33,7 +33,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.what == 'jpind' && 200 || inputs.what == 'eebuild' && 340 || inputs.what == 'v2all' && 150 || inputs.what == 'v2salesdb' && 90 || inputs.what == 'v2realflow' && 120 || 45 }}
+    timeout-minutes: ${{ inputs.what == 'jpind' && 200 || inputs.what == 'eebuild' && 340 || inputs.what == 'v2all' && 150 || inputs.what == 'v2salesdb' && 90 || inputs.what == 'v2realflow' && 120 || inputs.what == 'keytest' && 120 || 45 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -534,6 +534,32 @@ jobs:
           if [ "${{ inputs.detail }}" = "price" ]; then python .github/scripts/check_price_key.py
           elif [ "${{ inputs.detail }}" = "keyrules" ]; then python .github/scripts/check_keyrules.py
           else python .github/scripts/check_matching.py; fi
+
+      - name: 성분키 2판 패치 시험 — 패치를 로봇 복사본에만 적용해 키 다시 매기기·AI 도구·매칭률·화면 확인 (사이트에 쓰지 않음, 금액 안 적음)
+        if: inputs.what == 'keytest'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          git apply .github/patches/keyrules_v2.patch && echo "패치 적용됨"
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests
+          python - <<'PY'
+          import base64, json, os, sys
+          sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
+          import gsheet
+          os.makedirs(".streamlit", exist_ok=True)
+          open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
+          import bootstrap
+          print("자료 만들기:", bootstrap._do_build(only={"approval", "patent", "clinical", "price", "iqvia", "ubist"}, include_sales=True, force=True))
+          PY
+          echo "── ① 예전 키 완성본 → 다시 매기기 ──"
+          python .github/scripts/check_keytest.py || true
+          for n in approval patent price clinical; do [ -f scout_data/$n.want ] && mv scout_data/$n.want scout_data/$n.parquet; done
+          echo "── ② AI 특허·진입 시점 도구 8개 성분 ──"
+          python .github/scripts/check_ai_patent.py || true
+          echo "── ③ 매칭률 (저장된 2판 키) ──"
+          python .github/scripts/check_matching.py || true
+          echo "── ④ 화면 실제 사용 순서 (빈 상태에서 시작) ──"
+          python .github/scripts/check_v2_realflow.py "$PWD" v2키2판 8622 || true
 
       - name: 통지의약품·우선판매품목허가 목록 받기 시험 (공개 자료, 저장 안 함)
         if: inputs.what == 'plink'

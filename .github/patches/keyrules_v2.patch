@@ -1,0 +1,258 @@
+diff --git a/bootstrap.py b/bootstrap.py
+index 2c9eaff..aa8819a 100644
+--- a/bootstrap.py
++++ b/bootstrap.py
+@@ -673,6 +673,9 @@ def _do_build(include_sales=False, force=False, only=None):
+     if include_sales and need["ubist"]:
+         _try("ubist", lambda: _save(_parse_ubist(_download(drive, UBIST_ID)), SAVED / "ubist.pkl", "pickle"))
+ 
++    for _n in _REKEY_NAMES:          # 받은·만든 파일의 성분키 판 맞추기
++        if _n in WANT:
++            rekey(_n)
+     return "built" if rebuilt else "local"
+ 
+ 
+@@ -752,14 +755,62 @@ def ensure_data(include_sales=False):
+ # 홈·상태처럼 자료가 필요 없는 화면은 기다리지 않는다.
+ _ENSURED = {}
+ 
++# ── 성분키 판 맞추기 ─────────────────────────────────────────────────────────
++# 로봇 완성본은 예전 키 규칙으로 만든 것일 수 있다. 파일을 확보할 때마다 키 판(_keyv)을 보고
++# 다르면 따로 띄운 작업에서 키 칸만 다시 매긴다(표를 펼치는 메모리를 사이트 본체가 붙잡지 않게).
++_REKEY_NAMES = ("approval", "patent", "price", "clinical")
++_REKEYED = {}
++_REKEY_LOCK = threading.Lock()
++
++
++def _keyv_ok(p):
++    try:
++        import pyarrow.parquet as _pq
++        import key_rules as _KR
++        pf = _pq.ParquetFile(p)
++        if "_keyv" not in pf.schema_arrow.names:
++            return False
++        col = pf.read_row_group(0, columns=["_keyv"]).column(0)
++        return len(col) == 0 or col[0].as_py() == _KR.KEY_VERSION
++    except Exception:
++        return False
++
++
++def rekey(name):
++    """그 자료 파일의 성분키가 지금 규칙이 아니면 다시 매긴다. 실패해도 예전 키로 계속 돈다."""
++    if name not in _REKEY_NAMES:
++        return
++    p = _cache_path(name)
++    if not p.exists():
++        return
++    with _REKEY_LOCK:
++        try:
++            mt = p.stat().st_mtime
++            if _REKEYED.get(name) == mt:
++                return
++            if not _keyv_ok(p):
++                import subprocess
++                import sys as _sys
++                root = str(Path(__file__).resolve().parent)
++                subprocess.run([_sys.executable, "-c",
++                                "import sys; sys.path.insert(0, sys.argv[1]); import scout_sources as s; s.rekey_file(sys.argv[2])",
++                                root, name], cwd=root, timeout=900, capture_output=True)
++            _REKEYED[name] = p.stat().st_mtime
++        except Exception:
++            pass
++
++
+ def ensure_one(name, ttl=1800):
+     """자료 하나를 확보한다. 없으면 만들고(기다림), 오래됐으면 뒤에서 갱신한다."""
+     p = _cache_path(name)
+     if not p.exists():
+         try:
+-            return _do_build(include_sales=(name in WEEKLY), only={name})
++            r = _do_build(include_sales=(name in WEEKLY), only={name})
+         except Exception:
+             return "error"
++        rekey(name)
++        return r
++    rekey(name)
+     now = time.time()
+     if now - _ENSURED.get(name, 0) < ttl:      # 최근에 확인했으면 파일시각 검사도 생략
+         return "local"
+diff --git a/scout_sources.py b/scout_sources.py
+index 3637b99..9eb1dec 100644
+--- a/scout_sources.py
++++ b/scout_sources.py
+@@ -51,13 +51,13 @@ def release_memory(min_growth_mb=50, min_interval_s=10):
+     _LAST["rss"], _LAST["at"] = _rss_mb(), now
+     return True
+ 
++import key_rules as _KR      # 성분키 규칙(2판) — 모든 자료가 같은 함수를 지난다
++KEY_VERSION = _KR.KEY_VERSION
++
++
+ def ing_key(s):
+-    """영문 성분명 → 조인 키 (첫 알파벳 단어, 3자 이상 대문자)."""
+-    s = str(s or "")
+-    for tok in re.split(r"[^A-Za-z]+", s):
+-        if len(tok) >= 3:
+-            return tok.upper()
+-    return ""
++    """영문 성분명 → 조인 키 (key_rules.py: 첫 단어 + 염·수식어 건너뛰기·계열 둘째 단어·동의어)."""
++    return _KR.ing_key(s)
+ 
+ _SALT_SUFFIX = sorted([
+     "브롬화수소산염", "메탄술폰산염", "타르타르산염", "말레산염", "푸마르산염", "숙신산염",
+@@ -99,9 +99,8 @@ _BRACKET_RE = r"\[[^\]]*\]|\([^)]*\)"
+ _SUFFIX_RE = "(?:" + "|".join(re.escape(x) for x in _SALT_SUFFIX) + ")$"
+ 
+ def ing_key_series(sr):
+-    """ing_key()의 시리즈 버전. 첫 알파벳 3자 이상 토큰을 대문자로."""
+-    return (sr.astype(str).str.extract(r"([A-Za-z]{3,})", expand=False)
+-              .fillna("").str.upper())
++    """ing_key()의 시리즈 버전."""
++    return _KR.ing_key_series(sr)
+ 
+ def ing_core_series(sr):
+     """ing_core()의 시리즈 버전."""
+@@ -278,9 +277,9 @@ def build_kor_core_key_map(pairs):
+ KEYMAP_PATH = SD / "keymap.parquet"
+ 
+ def save_kor_core_key_map(m):
+-    """만들어 둔 한글→영문 성분키 맵을 저장(앱 시작마다 다시 만들지 않도록)."""
++    """만들어 둔 한글→영문 성분키 맵을 저장(앱 시작마다 다시 만들지 않도록). 키 규칙 판(v)도 함께 적는다."""
+     try:
+-        pd.DataFrame({"core": list(m.keys()), "key": list(m.values())}).to_parquet(
++        pd.DataFrame({"core": list(m.keys()), "key": list(m.values()), "v": KEY_VERSION}).to_parquet(
+             KEYMAP_PATH, index=False)
+     except Exception:
+         pass
+@@ -291,7 +290,8 @@ def _kor_core_key_map_cached(_mt):
+     try:
+         if KEYMAP_PATH.exists():
+             km = pd.read_parquet(KEYMAP_PATH)
+-            return dict(zip(km["core"].astype(str), km["key"].astype(str)))
++            if "v" in km.columns and (km["v"] == KEY_VERSION).all():    # 예전 규칙으로 만든 맵은 쓰지 않는다
++                return dict(zip(km["core"].astype(str), km["key"].astype(str)))
+     except Exception:
+         pass
+     pairs = []
+@@ -316,17 +316,24 @@ def _kor_core_key_map():
+ # 성분 조인키·코어 같은 파생열은 자료가 바뀔 때 한 번만 만들면 된다.
+ # 저장 파일(parquet)에 함께 넣어 두면 앱이 뜰 때마다 10만 행을 다시 계산하지 않는다.
+ # 이미 열이 있으면 그대로 두므로, 예전 형식의 저장 파일도 그대로 동작한다.
++def _key_stale(df):
++    """저장된 _key 가 지금 규칙(KEY_VERSION)으로 만든 것이 아니면 True."""
++    return "_key" not in df.columns or "_keyv" not in df.columns or not (df["_keyv"] == KEY_VERSION).all()
++
++
+ def enrich_approval(df):
+-    if "_key" not in df.columns:
++    if _key_stale(df):
+         df["_key"] = (ing_key_series(df["주성분(영문)"])
+                       if "주성분(영문)" in df.columns else "")
++        df["_keyv"] = KEY_VERSION
+     if "_core" not in df.columns:
+         df["_core"] = ing_core_series(df["주성분"]) if "주성분" in df.columns else ""
+     return df
+ 
+ def enrich_patent(df, kor_map=None):
+-    if "_key" not in df.columns:
++    if _key_stale(df):
+         df["_key"] = ing_key_series(df["INGR_ENG_NAME"])
++        df["_keyv"] = KEY_VERSION
+         # 영문 성분명이 빈 행은 키가 없어 한 덩어리로 뭉친다. 같은 한글 성분명을
+         # 쓰는 다른 행 / 허가자료로 키를 채운다. 조합제는 섞일 수 있어 제외.
+         if "INGR_NAME" in df.columns:
+@@ -355,12 +362,61 @@ def enrich_price(df):
+         df["금액"] = pd.to_numeric(df["금액"], errors="coerce")
+     if "적용일자" in df.columns:
+         df["적용일자"] = pd.to_datetime(df["적용일자"], errors="coerce")
+-    if "_key" not in df.columns:
++    if _key_stale(df):
+         df["_key"] = ing_key_series(df["주성분명"]) if "주성분명" in df.columns else ""
++        df["_keyv"] = KEY_VERSION
+     if "_core" not in df.columns:
+         df["_core"] = ing_core_series(df["주성분명"]) if "주성분명" in df.columns else ""
+     return df
+ 
++
++# ── 저장 파일의 성분키를 지금 규칙으로 다시 매기기 ────────────────────────────────
++# 로봇이 만든 완성본(예전 규칙의 _key)을 받았을 때 쓴다. 키 칸만 바꾸고 다른 칸은 그대로 둔다.
++REKEY_COL = {"approval": "주성분(영문)", "patent": "INGR_ENG_NAME", "price": "주성분명", "clinical": "성분명"}
++
++
++def fresh_kor_core_key_map():
++    """허가·특허의 한글↔영문 짝으로 한글→키 맵을 지금 규칙으로 새로 만들어 저장한다."""
++    pairs = []
++    for name, kor, eng in (("patent", "INGR_NAME", "INGR_ENG_NAME"), ("approval", "주성분", "주성분(영문)")):
++        try:
++            d = pd.read_parquet(SD / f"{name}.parquet", columns=[kor, eng])
++            pairs.append((d[kor], d[eng]))
++        except Exception:
++            pass
++    m = build_kor_core_key_map(pairs)
++    if m:
++        save_kor_core_key_map(m)
++    return m
++
++
++def rekey_file(name):
++    """scout_data/<name>.parquet 의 _key 를 지금 규칙으로 다시 매겨 저장한다(_keyv 표시)."""
++    import os
++    p = SD / f"{name}.parquet"
++    src = REKEY_COL.get(name)
++    if not src or not p.exists():
++        return False
++    df = pd.read_parquet(p)
++    if src not in df.columns:
++        return False
++    k = ing_key_series(df[src])
++    if name in ("patent", "clinical"):
++        kor = "INGR_NAME" if name == "patent" else src
++        k2 = fresh_kor_core_key_map()
++        blank = k.str.len() == 0
++        if name == "patent" and kor in df.columns:
++            blank &= is_single_series(df[kor], df[src])
++        if blank.any() and k2 and kor in df.columns:
++            k = k.copy()
++            k.loc[blank] = ing_core_series(df.loc[blank, kor]).map(k2).fillna("")
++    df["_key"] = k.values
++    df["_keyv"] = KEY_VERSION
++    tmp = p.with_name(p.name + ".rekey.tmp")
++    df.to_parquet(tmp, index=False)
++    os.replace(tmp, p)
++    return True
++
+ @st.cache_resource(show_spinner="특허 로딩 중…", max_entries=1)
+ def _load_patent(_mt):
+     # 파일이 없어도(시트 연결 실패 등) 앱이 죽지 않도록 빈 표를 돌려준다.
+diff --git a/v2/core/names.py b/v2/core/names.py
+index 80e39a9..8ab6280 100644
+--- a/v2/core/names.py
++++ b/v2/core/names.py
+@@ -5,11 +5,9 @@ import pandas as pd
+ 
+ 
+ def ing_key(s):
+-    """영문 성분명 → 조인 키 (첫 알파벳 단어, 3자 이상 대문자)."""
+-    for tok in re.split(r"[^A-Za-z]+", str(s or "")):
+-        if len(tok) >= 3:
+-            return tok.upper()
+-    return ""
++    """영문 성분명 → 조인 키 (scout_sources 와 같은 key_rules.py 규칙)."""
++    import key_rules
++    return key_rules.ing_key(s)
+ 
+ 
+ _SALT_SUFFIX = sorted([
+diff --git a/v2/views/search.py b/v2/views/search.py
+index 037a059..4c53045 100644
+--- a/v2/views/search.py
++++ b/v2/views/search.py
+@@ -244,7 +244,7 @@ with tabs[2]:
+             w += ' OR list_contains(?, "_core")'
+             p.append(sorted(cores))
+         if ing_keys and "성분명" in clc:
+-            w += " OR list_contains(?, upper(regexp_extract(CAST(\"성분명\" AS VARCHAR), '([A-Za-z]{3,})', 1)))"
++            w += f" OR list_contains(?, {data.key_expr('clinical')})"
+             p.append(sorted(ing_keys))
+         m = _rows(CL, w, p).drop_duplicates()
+         stp = m["CLINIC_STEP_NM"] if "CLINIC_STEP_NM" in m.columns else pd.Series([], dtype=str)

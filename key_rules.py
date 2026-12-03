@@ -66,6 +66,9 @@ _PRE = [
     (re.compile(r"^\W*\(?\s*s\s*\)?\s*-\s*amlodipine", re.I), "levamlodipine"),   # S-암로디핀 = 레보암로디핀
 ]
 _TOK = re.compile(r"[A-Za-z]{3,}")
+_COMBO = re.compile(r"[+/,;·]|\band\b", re.I)       # 복합제: 첫 성분만 본다 (1판과 같게)
+_FACTOR = re.compile(r"factor\s*(xiii|viii|vii|ix|x|ⅷ|ⅸ|ⅶ)a?(?![a-z])", re.I)   # 혈액응고인자는 번호로 가른다
+_ROMAN = {"Ⅷ": "VIII", "Ⅸ": "IX", "Ⅶ": "VII"}
 
 
 def _canon(t):
@@ -82,6 +85,13 @@ def ing_key(s):
         return ""
     for rx, rep in _PRE:
         s = rx.sub(rep, s)
+    first_ing = _COMBO.split(s, maxsplit=1)[0]
+    if _TOK.search(first_ing):
+        s = first_ing
+    fm = _FACTOR.search(s)
+    if fm:
+        r = fm.group(1).upper()
+        return "FACTOR_" + _ROMAN.get(r, r)
     toks = [t.upper() for t in _TOK.findall(s)]
     if not toks:
         return ""
