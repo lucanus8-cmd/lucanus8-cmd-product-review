@@ -5,11 +5,9 @@ import pandas as pd
 
 
 def ing_key(s):
-    """영문 성분명 → 조인 키 (첫 알파벳 단어, 3자 이상 대문자)."""
-    for tok in re.split(r"[^A-Za-z]+", str(s or "")):
-        if len(tok) >= 3:
-            return tok.upper()
-    return ""
+    """영문 성분명 → 조인 키 (scout_sources 와 같은 key_rules.py 규칙)."""
+    import key_rules
+    return key_rules.ing_key(s)
 
 
 _SALT_SUFFIX = sorted([

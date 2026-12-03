@@ -673,6 +673,9 @@ def _do_build(include_sales=False, force=False, only=None):
     if include_sales and need["ubist"]:
         _try("ubist", lambda: _save(_parse_ubist(_download(drive, UBIST_ID)), SAVED / "ubist.pkl", "pickle"))
 
+    for _n in _REKEY_NAMES:          # 받은·만든 파일의 성분키 판 맞추기
+        if _n in WANT:
+            rekey(_n)
     return "built" if rebuilt else "local"
 
 
@@ -752,14 +755,62 @@ def ensure_data(include_sales=False):
 # 홈·상태처럼 자료가 필요 없는 화면은 기다리지 않는다.
 _ENSURED = {}
 
+# ── 성분키 판 맞추기 ─────────────────────────────────────────────────────────
+# 로봇 완성본은 예전 키 규칙으로 만든 것일 수 있다. 파일을 확보할 때마다 키 판(_keyv)을 보고
+# 다르면 따로 띄운 작업에서 키 칸만 다시 매긴다(표를 펼치는 메모리를 사이트 본체가 붙잡지 않게).
+_REKEY_NAMES = ("approval", "patent", "price", "clinical")
+_REKEYED = {}
+_REKEY_LOCK = threading.Lock()
+
+
+def _keyv_ok(p):
+    try:
+        import pyarrow.parquet as _pq
+        import key_rules as _KR
+        pf = _pq.ParquetFile(p)
+        if "_keyv" not in pf.schema_arrow.names:
+            return False
+        col = pf.read_row_group(0, columns=["_keyv"]).column(0)
+        return len(col) == 0 or col[0].as_py() == _KR.KEY_VERSION
+    except Exception:
+        return False
+
+
+def rekey(name):
+    """그 자료 파일의 성분키가 지금 규칙이 아니면 다시 매긴다. 실패해도 예전 키로 계속 돈다."""
+    if name not in _REKEY_NAMES:
+        return
+    p = _cache_path(name)
+    if not p.exists():
+        return
+    with _REKEY_LOCK:
+        try:
+            mt = p.stat().st_mtime
+            if _REKEYED.get(name) == mt:
+                return
+            if not _keyv_ok(p):
+                import subprocess
+                import sys as _sys
+                root = str(Path(__file__).resolve().parent)
+                subprocess.run([_sys.executable, "-c",
+                                "import sys; sys.path.insert(0, sys.argv[1]); import scout_sources as s; s.rekey_file(sys.argv[2])",
+                                root, name], cwd=root, timeout=900, capture_output=True)
+            _REKEYED[name] = p.stat().st_mtime
+        except Exception:
+            pass
+
+
 def ensure_one(name, ttl=1800):
     """자료 하나를 확보한다. 없으면 만들고(기다림), 오래됐으면 뒤에서 갱신한다."""
     p = _cache_path(name)
     if not p.exists():
         try:
-            return _do_build(include_sales=(name in WEEKLY), only={name})
+            r = _do_build(include_sales=(name in WEEKLY), only={name})
         except Exception:
             return "error"
+        rekey(name)
+        return r
+    rekey(name)
     now = time.time()
     if now - _ENSURED.get(name, 0) < ttl:      # 최근에 확인했으면 파일시각 검사도 생략
         return "local"

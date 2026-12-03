@@ -244,7 +244,7 @@ with tabs[2]:
             w += ' OR list_contains(?, "_core")'
             p.append(sorted(cores))
         if ing_keys and "성분명" in clc:
-            w += " OR list_contains(?, upper(regexp_extract(CAST(\"성분명\" AS VARCHAR), '([A-Za-z]{3,})', 1)))"
+            w += f" OR list_contains(?, {data.key_expr('clinical')})"
             p.append(sorted(ing_keys))
         m = _rows(CL, w, p).drop_duplicates()
         stp = m["CLINIC_STEP_NM"] if "CLINIC_STEP_NM" in m.columns else pd.Series([], dtype=str)
