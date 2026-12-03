@@ -82,3 +82,27 @@ if "보험코드(EDI)" in ap.columns:
     print(f"   보험코드로 허가 성분키를 받아 오면 키가 생기는 줄: {pct(int((got.str.len() > 0).sum()), int(nok.sum()))}")
 print("\n⑥ 키 없는 줄의 제품명 예 (줄 수 많은 순)")
 print("   " + "; ".join(f"{x[:24]}({c})" for x, c in Counter(pr.loc[nok, '제품명'].astype(str)).most_common(25)))
+
+# ⑦ 메울 수 있나: 주성분코드 · 같은 제품코드의 다른 줄
+print("\n⑦ 키 없는 줄을 메울 수 있나")
+code = pr["주성분코드"].astype(str).str.strip() if "주성분코드" in pr.columns else pd.Series("", index=pr.index)
+has_code = ~code.isin(["", "nan", "None"])
+print(f"   주성분코드가 있는 줄: 키 없음 중 {pct(int((nok & has_code).sum()), int(nok.sum()))}")
+c2key = (pd.DataFrame({"c": code[~nok & has_code], "k": key[~nok & has_code]}).drop_duplicates("c").set_index("c")["k"])
+by_code = code[nok].map(c2key).fillna("")
+p2key = (pd.DataFrame({"p": pc[~nok], "k": key[~nok]}).drop_duplicates("p").set_index("p")["k"])
+by_prod = pc[nok].map(p2key).fillna("")
+either = (by_code.str.len() > 0) | (by_prod.str.len() > 0)
+print(f"   같은 주성분코드의 다른 줄에서 키를 받으면: {pct(int((by_code.str.len() > 0).sum()), int(nok.sum()))}")
+print(f"   같은 제품코드의 다른 줄에서 키를 받으면: {pct(int((by_prod.str.len() > 0).sum()), int(nok.sum()))}")
+print(f"   둘 중 하나라도: {pct(int(either.sum()), int(nok.sum()))} → 남는 줄 {int((~either).sum()):,}")
+rest = nok.copy(); rest[nok] = ~either.values
+print("   그래도 남는 줄 제품코드 첫 자리:", dict(pc[rest].str[:1].value_counts().head(8)))
+print("   그래도 남는 줄 급여구분:", dict(pr.loc[rest, "급여구분"].astype(str).value_counts().head(5)))
+print("   그래도 남는 줄 제품명 예: " + "; ".join(f"{x[:22]}({c})" for x, c in Counter(pr.loc[rest, '제품명'].astype(str)).most_common(15)))
+# 어떤 원본 파일(적용일자)에서 주성분명이 빠졌나
+if "적용일자" in pr.columns:
+    dd = pd.to_datetime(pr["적용일자"], errors="coerce").dt.strftime("%Y-%m")
+    t = pd.DataFrame({"m": dd, "nok": nok}).groupby("m")["nok"].agg(["sum", "count"])
+    t = t[t["count"] > 0]
+    print("   적용 월별 키 없음(최근 24개월): " + ", ".join(f"{m}:{int(r['sum'])}/{int(r['count'])}" for m, r in t.tail(24).iterrows()))
