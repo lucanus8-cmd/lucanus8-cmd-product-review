@@ -531,7 +531,9 @@ jobs:
           import bootstrap
           print("자료 만들기:", bootstrap._do_build(only={"approval", "patent", "clinical", "price", "iqvia", "ubist"}, include_sales=True, force=True))
           PY
-          if [ "${{ inputs.detail }}" = "price" ]; then python .github/scripts/check_price_key.py; else python .github/scripts/check_matching.py; fi
+          if [ "${{ inputs.detail }}" = "price" ]; then python .github/scripts/check_price_key.py
+          elif [ "${{ inputs.detail }}" = "keyrules" ]; then python .github/scripts/check_keyrules.py
+          else python .github/scripts/check_matching.py; fi
 
       - name: 통지의약품·우선판매품목허가 목록 받기 시험 (공개 자료, 저장 안 함)
         if: inputs.what == 'plink'
