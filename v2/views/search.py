@@ -132,7 +132,6 @@ else:
     terms = sorted({t for t in {q_brand, bt} if len(t) >= 2})
     pref = sorted({t[:k] for t in terms for k in range(4, len(t) + 1)})
     P_, I_ = data.ns(cfg["prod"]), f'CAST("{cfg["ing"]}" AS VARCHAR)'
-    ikey = f"upper(regexp_extract({I_}, '([A-Za-z]{{3,}})', 1))"
     edi_x = f"regexp_replace(CAST(\"{secol}\" AS VARCHAR), '\\D', '', 'g')" if secol else "''"
     form_sql = FORM_RE.replace("'", "''")
     # 제품명·동일성분 후보만 먼저 꺼낸다(작은 표). 판정은 아래에서 지금 사이트와 같은 규칙으로.
@@ -140,7 +139,10 @@ else:
     conds["pm"] = (" OR ".join(f"contains({P_}, ?)" for _ in terms) or "false", [t.lower() for t in terms])
     fm_sql, fm_p = [], []
     if ing_keys:
-        fm_sql.append(f"list_contains(?, {ikey})"); fm_p.append(sorted(ing_keys))
+        # 성분키가 같은 매출 성분명(다른 화면과 같은 key_rules 규칙으로 계산한 것)
+        _inames = data.names_for_keys(src1.lower(), cfg["ing"], ing_keys)
+        if _inames:
+            fm_sql.append(f"list_contains(?, {I_})"); fm_p.append(_inames)
     if cores:
         fm_sql.append(f"regexp_matches({I_}, ?)"); fm_p.append("|".join(re.escape(c) for c in cores))
     if edis_same and secol:

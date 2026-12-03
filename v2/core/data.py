@@ -228,6 +228,34 @@ def sales(src):
     return f"read_parquet('{p.as_posix()}', file_row_number=true)", cfg, yr
 
 
+@st.cache_resource(show_spinner=False, max_entries=8)
+def _names_by_key(path_str, mt, col):
+    """자료 파일의 한 칸(성분명)에 나오는 서로 다른 값 → 성분키(지금 규칙) 별 목록. 작은 표만 만든다."""
+    with _LOCK:
+        cur = _con().cursor()
+    try:
+        vals = [r[0] for r in cur.execute(f'SELECT DISTINCT CAST("{col}" AS VARCHAR) FROM read_parquet(\'{path_str}\') '
+                                          f'WHERE "{col}" IS NOT NULL').fetchall()]
+    finally:
+        cur.close()
+    import scout_sources as ss
+    ks = ss.ing_key_series(pd.Series(vals, dtype=object))
+    out = {}
+    for v, k in zip(vals, ks):
+        if k:
+            out.setdefault(k, []).append(v)
+    return out
+
+
+def names_for_keys(name, col, keys):
+    """성분키 목록 → 그 자료(name)의 col 칸에서 키가 같은 값들 (SQL 의 list_contains 에 쓴다)."""
+    p = ensure(name)
+    if not p or not keys:
+        return []
+    m = _names_by_key(p.as_posix(), _mtime(p), col)
+    return sorted({v for k in keys for v in m.get(k, ())})
+
+
 _KEY_SRC = {"approval": "주성분(영문)", "patent": "INGR_ENG_NAME", "price": "주성분명", "clinical": "성분명"}
 
 
