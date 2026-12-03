@@ -29,7 +29,7 @@ ANION = {
     "ASPARTATE", "OROTATE", "NITRATE", "FLUORIDE", "TARTRATE", "MALATE", "GLYCEROPHOSPHATE", "PHOSPHATES",
 }
 # ② 둘째 단어까지 봐야 하는 계열
-TWO = {"INSULIN", "TENOFOVIR", "ISOSORBIDE", "INTERFERON", "PEGINTERFERON", "RED"}
+TWO = {"INSULIN", "TENOFOVIR", "ISOSORBIDE", "INTERFERON", "PEGINTERFERON", "RED", "TRASTUZUMAB"}
 # 둘째 단어로 쓰지 않는 말 (염·수화물·형태)
 SALTWORD = {
     "HYDROCHLORIDE", "HCL", "SODIUM", "POTASSIUM", "CALCIUM", "MAGNESIUM", "SULFATE", "SULPHATE", "BESYLATE",
@@ -103,7 +103,10 @@ def ing_key(s):
         i += 1
     first = _canon(toks[i])
     if first in TWO:
-        rest = [t for t in toks[i + 1:] if t not in SALTWORD and t not in SKIP]
+        # 둘째 단어는 괄호 밖에서만 찾는다 ('Trastuzumab (genetical recombination)' → TRASTUZUMAB)
+        nop = [t.upper() for t in _TOK.findall(re.sub(r"\([^)]*\)|\[[^\]]*\]", " ", s))]
+        at = nop.index(toks[i]) if toks[i] in nop else len(nop)
+        rest = [t for t in nop[at + 1:] if t not in SALTWORD and t not in SKIP]
         if rest:
             return f"{first}_{_canon(rest[0])}"
     return first
