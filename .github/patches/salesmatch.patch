@@ -1,0 +1,63 @@
+diff --git a/v2/core/data.py b/v2/core/data.py
+index a370f75..7653df0 100644
+--- a/v2/core/data.py
++++ b/v2/core/data.py
+@@ -228,6 +228,34 @@ def sales(src):
+     return f"read_parquet('{p.as_posix()}', file_row_number=true)", cfg, yr
+ 
+ 
++@st.cache_resource(show_spinner=False, max_entries=8)
++def _names_by_key(path_str, mt, col):
++    """자료 파일의 한 칸(성분명)에 나오는 서로 다른 값 → 성분키(지금 규칙) 별 목록. 작은 표만 만든다."""
++    with _LOCK:
++        cur = _con().cursor()
++    try:
++        vals = [r[0] for r in cur.execute(f'SELECT DISTINCT CAST("{col}" AS VARCHAR) FROM read_parquet(\'{path_str}\') '
++                                          f'WHERE "{col}" IS NOT NULL').fetchall()]
++    finally:
++        cur.close()
++    import scout_sources as ss
++    ks = ss.ing_key_series(pd.Series(vals, dtype=object))
++    out = {}
++    for v, k in zip(vals, ks):
++        if k:
++            out.setdefault(k, []).append(v)
++    return out
++
++
++def names_for_keys(name, col, keys):
++    """성분키 목록 → 그 자료(name)의 col 칸에서 키가 같은 값들 (SQL 의 list_contains 에 쓴다)."""
++    p = ensure(name)
++    if not p or not keys:
++        return []
++    m = _names_by_key(p.as_posix(), _mtime(p), col)
++    return sorted({v for k in keys for v in m.get(k, ())})
++
++
+ _KEY_SRC = {"approval": "주성분(영문)", "patent": "INGR_ENG_NAME", "price": "주성분명", "clinical": "성분명"}
+ 
+ 
+diff --git a/v2/views/search.py b/v2/views/search.py
+index 4c53045..32c5851 100644
+--- a/v2/views/search.py
++++ b/v2/views/search.py
+@@ -132,7 +132,6 @@ else:
+     terms = sorted({t for t in {q_brand, bt} if len(t) >= 2})
+     pref = sorted({t[:k] for t in terms for k in range(4, len(t) + 1)})
+     P_, I_ = data.ns(cfg["prod"]), f'CAST("{cfg["ing"]}" AS VARCHAR)'
+-    ikey = f"upper(regexp_extract({I_}, '([A-Za-z]{{3,}})', 1))"
+     edi_x = f"regexp_replace(CAST(\"{secol}\" AS VARCHAR), '\\D', '', 'g')" if secol else "''"
+     form_sql = FORM_RE.replace("'", "''")
+     # 제품명·동일성분 후보만 먼저 꺼낸다(작은 표). 판정은 아래에서 지금 사이트와 같은 규칙으로.
+@@ -140,7 +139,10 @@ else:
+     conds["pm"] = (" OR ".join(f"contains({P_}, ?)" for _ in terms) or "false", [t.lower() for t in terms])
+     fm_sql, fm_p = [], []
+     if ing_keys:
+-        fm_sql.append(f"list_contains(?, {ikey})"); fm_p.append(sorted(ing_keys))
++        # 성분키가 같은 매출 성분명(다른 화면과 같은 key_rules 규칙으로 계산한 것)
++        _inames = data.names_for_keys(src1.lower(), cfg["ing"], ing_keys)
++        if _inames:
++            fm_sql.append(f"list_contains(?, {I_})"); fm_p.append(_inames)
+     if cores:
+         fm_sql.append(f"regexp_matches({I_}, ?)"); fm_p.append("|".join(re.escape(c) for c in cores))
+     if edis_same and secol:
