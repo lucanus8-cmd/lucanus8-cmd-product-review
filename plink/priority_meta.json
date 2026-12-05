@@ -1,9 +1,9 @@
 {
  "kind": "priority",
- "fetched_at": "2026-11-29 17:22 KST",
+ "fetched_at": "2026-12-05 11:29 KST",
  "source": "https://nedrug.mfds.go.kr/pbp/CCBAL01/getSearchList",
- "rows": 650,
- "site_total": 650,
+ "rows": 651,
+ "site_total": 651,
  "columns": [
   "주성분",
   "품목명",
