@@ -22,6 +22,10 @@ def idle(pg, limit=900):
 
 
 def state(pg, lab):
+    try:
+        pg.get_by_text(re.compile("조건 충족 후보")).first.wait_for(timeout=300000)
+    except Exception:
+        pass
     body = pg.inner_text("body")
     m = re.search(r"조건 충족 후보 ([\d,]+)개", body)
     ex = pg.locator("[data-testid=stException]").count()
@@ -40,7 +44,7 @@ with sync_playwright() as pw:
     bad += state(pg, "① 처음(상관없음)")
     for opt in ("2027", "2030"):
         try:
-            pg.get_by_label(re.compile("재심사·자료보호가 이 연도까지")).first.click(); time.sleep(1)
+            pg.get_by_role("combobox", name=re.compile("재심사·자료보호")).first.click(); time.sleep(1)
             pg.get_by_role("option", name=opt, exact=True).first.click(); idle(pg)
             bad += state(pg, f"② {opt}년까지 끝난 것만")
         except Exception as e:

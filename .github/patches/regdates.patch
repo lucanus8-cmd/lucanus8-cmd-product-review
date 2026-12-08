@@ -1,5 +1,5 @@
 diff --git a/v2/core/ai_patent.py b/v2/core/ai_patent.py
-index 21c37d8..e2de6b3 100644
+index 21c37d8..23fddc5 100644
 --- a/v2/core/ai_patent.py
 +++ b/v2/core/ai_patent.py
 @@ -35,8 +35,10 @@ KIND_MEANING = {
@@ -24,7 +24,7 @@ index 21c37d8..e2de6b3 100644
  def _plink(name, _mt):
      return pd.read_csv(_plink_file(name), dtype=str, encoding="utf-8-sig").fillna("")
  
-@@ -374,32 +376,54 @@ def pms_info(ingredient, company=""):
+@@ -374,32 +376,63 @@ def pms_info(ingredient, company=""):
      keys, _ = _cores(ingredient)
      if not keys:
          return {"결과": "성분을 찾지 못함", "출처": "식약처 재심사"}
@@ -41,11 +41,10 @@ index 21c37d8..e2de6b3 100644
 -    if sub.empty:
 -        return {"결과": "재심사 대상 품목 없음(또는 못 찾음)", "출처": "식약처 재심사"}
      today = pd.Timestamp.now().normalize()
--    rows, ends = [], []
--    for _, r in sub.iterrows():
--        e, how = _pms_end(r["구분"], r["시작"])
 +    # ① 공식: 식약처 재심사 품목현황 (품목기준코드로 이음, 재심사종료일이 적혀 있다)
-+    off_rows, off_ends = [], []
++    # 성분 전체를 막는 것은 신약(6년)·희귀(10년) 재심사와 그 잔여기간 — 새 효능 추가 등 4년 재심사는 그 부분만 막는다
++    _whole = re.compile(r"(?:6|10)\s*년")
++    off_rows, off_ends, part_rows = [], [], []
 +    try:
 +        from core import regdates as RD
 +        rx, _ = RD.official_rows(ap["품목기준코드"] if "품목기준코드" in ap.columns else [])
@@ -53,30 +52,37 @@ index 21c37d8..e2de6b3 100644
 +        rx = pd.DataFrame()
 +    for _, r in rx.iterrows():
 +        e = _d(r.get("재심사종료일", ""))
-         if pd.notna(e):
++        row = {"품목": str(r.get("제품명", ""))[:40], "업체": str(r.get("업체명", ""))[:30],
++               "구분": r.get("재심사구분", ""), "시작": _ds(_d(r.get("재심사시작일", ""))),
++               "종료(공식)": _ds(e), "진행 중": bool(pd.notna(e) and e >= today)}
++        if _whole.search(str(r.get("재심사구분", ""))):
++            off_rows.append(row)
++            if pd.notna(e):
++                off_ends.append(e)
++        else:
++            part_rows.append(row)
++    # ② 계산: 재심사 시트(시작일 + 구분의 기간) — 공식 목록에 없을 때 대신 쓴다
+     rows, ends = [], []
+-    for _, r in sub.iterrows():
+-        e, how = _pms_end(r["구분"], r["시작"])
+-        if pd.notna(e):
 -            ends.append(e)
 -        rows.append({"품목": str(r["품목"])[:40], "업체": str(r["업체"])[:30], "구분": r["구분"], "시작": _ds(r["시작"]),
 -                     "종료(시작일+기간)": _ds(e) if pd.notna(e) else (how or "구분에 기간 없음 — 확인 필요"), "계산": how,
 -                     "마지막 보고기한": _ds(r["마지막 보고기한"]), "결과일": _ds(r["결과일"]),
 -                     "진행 중": bool(pd.notna(e) and e >= today)})
-+            off_ends.append(e)
-+        off_rows.append({"품목": str(r.get("제품명", ""))[:40], "업체": str(r.get("업체명", ""))[:30],
-+                         "구분": r.get("재심사구분", ""), "시작": _ds(_d(r.get("재심사시작일", ""))),
-+                         "종료(공식)": _ds(e), "진행 중": bool(pd.notna(e) and e >= today)})
-+    # ② 계산: 재심사 시트(시작일 + 구분의 기간) — 공식 목록에 없을 때 대신 쓴다
-+    rows, ends = [], []
 +    rj = _rejdge()
 +    if rj is not None and not rj.empty:
 +        sub = rj[rj["_n"].isin(names)]
 +        for _, r in sub.iterrows():
 +            e, how = _pms_end(r["구분"], r["시작"])
-+            if pd.notna(e):
++            if pd.notna(e) and _whole.search(str(r["구분"])):
 +                ends.append(e)
 +            rows.append({"품목": str(r["품목"])[:40], "업체": str(r["업체"])[:30], "구분": r["구분"], "시작": _ds(r["시작"]),
 +                         "종료(시작일+기간)": _ds(e) if pd.notna(e) else (how or "구분에 기간 없음 — 확인 필요"), "계산": how,
 +                         "마지막 보고기한": _ds(r["마지막 보고기한"]), "결과일": _ds(r["결과일"]),
 +                         "진행 중": bool(pd.notna(e) and e >= today)})
-+    if not rows and not off_rows:
++    if not rows and not off_rows and not part_rows:
 +        return {"결과": "재심사 대상 품목 없음(또는 못 찾음)", "출처": "식약처 재심사"}
      rows.sort(key=lambda x: x["시작"])
 -    last = max(ends) if ends else pd.NaT
@@ -89,16 +95,19 @@ index 21c37d8..e2de6b3 100644
 +    last = last_off if pd.notna(last_off) else last_calc
 +    res = {"재심사 품목 수": max(len(off_rows), len(rows)), "가장 늦은 종료": _ds(last),
 +           "종료 근거": "식약처 재심사 품목현황(공식 종료일)" if pd.notna(last_off) else "계산(재심사 시작일 + 구분의 기간)",
-+           "공식 목록": off_rows[:MAXN], "목록": rows[:MAXN]}
++           "공식 목록(신약 6년·희귀 10년)": off_rows[:MAXN], "목록(재심사 시트)": rows[:MAXN]}
++    if part_rows:
++        res["부분 재심사(새 효능·용법 추가 등 — 그 부분만, 계산에서 뺌)"] = part_rows[:MAXN]
 +    if pd.notna(last_off) and pd.notna(last_calc) and last_off != last_calc:
 +        res["공식과 계산이 다름"] = f"공식 {_ds(last_off)} · 계산 {_ds(last_calc)} — 공식 날짜를 씁니다."
 +    return {"결과": res,
-+            "계산": "종료 = 식약처 재심사 품목현황의 재심사종료일. 그 목록에 없으면 재심사 시작일 + 구분의 기간(n년) − 1일.",
++            "계산": "종료 = 식약처 재심사 품목현황의 재심사종료일(신약 6년·희귀 10년과 그 잔여기간만). "
++                    "그 목록에 없으면 재심사 시작일 + 구분의 기간(n년) − 1일. 4년 재심사(새 효능 등)는 그 부분만 막아 따로 적는다.",
 +            "출처": "식약처 재심사 품목현황 · 재심사(PMS) 자료"}
  
  
  # ── 4. 제네릭 진입 시점 계산 ─────────────────────────────────────────────
-@@ -475,12 +499,27 @@ def entry_timing(ingredient):
+@@ -475,12 +508,27 @@ def entry_timing(ingredient):
      pms = pms_info(ingredient, company=oco)          # 오리지널 회사 품목의 재심사만 (다른 회사 개량품 재심사는 빼고)
      pr_ = pms.get("결과")
      pms_end = _d(pr_["가장 늦은 종료"]) if isinstance(pr_, dict) else pd.NaT
@@ -128,7 +137,7 @@ index 21c37d8..e2de6b3 100644
  
      def fmt(lst):
          return [{**{k: v for k, v in x.items() if k != "만료"}, "만료": _ds(x["만료"])}
-@@ -489,10 +528,16 @@ def entry_timing(ingredient):
+@@ -489,10 +537,16 @@ def entry_timing(ingredient):
             "정해진 이유": why, "계산에 쓴 특허": basis,
             "막는 특허(물질·물질기타, 이미 끝난 것 포함)": fmt(block),
             "재심사 종료(오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
@@ -145,7 +154,7 @@ index 21c37d8..e2de6b3 100644
      pr = link.get("우판권", {})
      # 우판권(단일제)이 이미 시작됐다면 실제로 제네릭이 나온 날 — 계산보다 빠르면 특허 심판 등으로 넘은 것
      starts = [_d(re.findall(r"\d{4}-\d{2}-\d{2}", g["판매금지 기간"])[0]) for g in pr.get("묶음(성분·함량·제형·기간)", [])
-@@ -523,7 +568,7 @@ def entry_timing(ingredient):
+@@ -523,7 +577,7 @@ def entry_timing(ingredient):
          res["참고"] = (f"계산된 날짜({_ds(earliest)})가 이미 지났습니다 — 지금은 물질특허·재심사가 막지 않는 상태(자료 기준). "
                       "실제 제네릭 발매 여부는 약가 조회(제네릭 등재 시점)로 확인.")
      return {"결과": res, "규칙(초안)": RULES, "주의": RULE_NOTE + " 존속기간 연장 여부·심판 결과는 이 계산에 없음.",
@@ -154,7 +163,7 @@ index 21c37d8..e2de6b3 100644
  
  
  FUNCS = {f.__name__: f for f in (patent_detail, patent_link, pms_info, entry_timing)}
-@@ -533,9 +578,9 @@ TOOLS = [
+@@ -533,9 +587,9 @@ TOOLS = [
       "parameters": {"type": "object", "properties": {"ingredient": _S, "include_combo": {"type": "boolean"}}, "required": ["ingredient"]}},
      {"name": "patent_link", "description": "성분의 허가특허연계 공개 목록: 통지의약품(제네릭 허가 신청 통지 — 건수·함량·제형·신청일, 회사명 비공개)과 우선판매품목허가(우판권 — 품목·업체·동일의약품 판매금지 기간·진행 중 여부).",
       "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
@@ -168,10 +177,10 @@ index 21c37d8..e2de6b3 100644
  
 diff --git a/v2/core/regdates.py b/v2/core/regdates.py
 new file mode 100644
-index 0000000..9c2e662
+index 0000000..aeb18f4
 --- /dev/null
 +++ b/v2/core/regdates.py
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,81 @@
 +"""재심사 종료일(공식)·자료보호 종료일 — 식약처 의약품안전나라 공개 목록.
 +
 +로봇(fetch-patentlink)이 매일 data 가지 plink/ 에 저장한다.
@@ -201,6 +210,13 @@ index 0000000..9c2e662
 +    k = dp.get("자료보호 구분", pd.Series("", index=dp.index)).astype(str)
 +    g = dp.get("구분", pd.Series("", index=dp.index)).astype(str)
 +    return k.str.contains("신약", na=False) & ~(k.str.contains("인용", na=False) | g.str.contains("인용", na=False))
++
++
++def reexam_whole(df, col="재심사구분"):
++    """성분 자체를 막는 재심사 — 신약(6년)·희귀의약품(10년)과 그 잔여기간 품목.
++    새 효능·용법 추가 등으로 받은 4년 재심사는 그 부분만 막으므로 뺀다."""
++    k = df.get(col, pd.Series("", index=df.index)).astype(str)
++    return k.str.contains(r"(?:6|10)\s*년", na=False, regex=True)
 +
 +
 +def official_rows(codes):
@@ -234,7 +250,7 @@ index 0000000..9c2e662
 +        return s.groupby("k")["d"].max()
 +
 +    rx, dp = _plink("reexam"), _plink("dataprotect")
-+    return pd.DataFrame({"재심사종료": per(rx, "재심사종료일"),
++    return pd.DataFrame({"재심사종료": per(rx, "재심사종료일", reexam_whole(rx)),
 +                         "자료보호종료": per(dp, "자료보호 종료일", protect_whole(dp))})
 +
 +
