@@ -74,6 +74,9 @@ def parse(text):
     for tr in tb.xpath("./tbody/tr"):
         tds = tr.xpath("./td")
         if len(tds) < 3:
+            # 한 품목이 두 줄(tr)에 걸친 표(재심사 품목현황: 둘째 줄에 업종·재심사종료일) — 앞 줄에 이어 붙인다
+            if tds and rows and len(rows[-1]) + len(tds) <= len(hdr):
+                rows[-1].extend(" ".join(td.text_content().split()) for td in tds)
             continue
         r = [" ".join(td.text_content().split()) for td in tds]
         for i, h in enumerate(hdr[:len(r)]):          # 좁은 화면용 칸 이름 접두어 떼기
@@ -159,6 +162,7 @@ def main():
     with open(META, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     print(json.dumps(meta, ensure_ascii=False))
+    print("칸별 빈칸 수: " + " · ".join(f"{h} {sum(1 for r in rows if not r[i])}" for i, h in enumerate(hdr)))
     print("맨 앞 3줄 / 맨 뒤 2줄:")
     for r in rows[:3] + rows[-2:]:
         print("   " + " | ".join(x[:40] for x in r))
