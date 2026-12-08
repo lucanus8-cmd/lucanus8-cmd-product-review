@@ -76,7 +76,10 @@ def parse(text):
         if len(tds) < 3:
             # 한 품목이 두 줄(tr)에 걸친 표(재심사 품목현황: 둘째 줄에 업종·재심사종료일) — 앞 줄에 이어 붙인다
             if tds and rows and len(rows[-1]) + len(tds) <= len(hdr):
-                rows[-1].extend(" ".join(td.text_content().split()) for td in tds)
+                for td in tds:
+                    v = " ".join(td.text_content().split())
+                    h = hdr[len(rows[-1])]
+                    rows[-1].append(v[len(h):].strip() if h and v.startswith(h) else v)   # 좁은 화면용 칸 이름 떼기
             continue
         r = [" ".join(td.text_content().split()) for td in tds]
         for i, h in enumerate(hdr[:len(r)]):          # 좁은 화면용 칸 이름 접두어 떼기
