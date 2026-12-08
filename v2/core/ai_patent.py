@@ -35,8 +35,10 @@ KIND_MEANING = {
 RULES = [
     "물질특허(물질기타 포함) 만료 전에는 같은 성분 제네릭을 팔 수 없다.",
     "물질형태(염·수화물·결정형 등)·용도 특허는 회피 가능할 수 있어 진입 시점 계산에서 빼고 따로 적는다.",
-    "재심사(PMS) 기간 중에는 같은 성분 제네릭 허가가 어렵다 — 재심사 종료 후로 본다.",
-    "가장 빠른 진입 = 물질특허 만료와 재심사 종료 중 늦은 날.",
+    "재심사(PMS) 기간 중에는 같은 성분 제네릭 허가가 어렵다 — 재심사 종료 후로 본다(식약처 재심사 품목현황의 공식 종료일 우선).",
+    "신약 자료보호 기간 중에는 그 자료를 인용한 제네릭 허가가 어렵다 — 자료보호 종료 후로 본다. "
+    "효능·용법 추가 등 부분 자료보호는 그 부분만 막으므로 계산에서 빼고 따로 적는다.",
+    "가장 빠른 진입 = 물질특허 만료·재심사 종료·신약 자료보호 종료 중 가장 늦은 날.",
     "우판권(우선판매품목허가)의 '동일의약품 판매금지 기간' 안에는 우판권이 없는 회사의 동일의약품 판매 불가.",
     "특허 심판(무효·회피) 결과, 존속기간 연장 사유, 염변경이 '동일의약품'에 해당하는지는 자료로 확인될 때만 말한다.",
 ]
@@ -99,7 +101,7 @@ def _plink_file(name):
     return p
 
 
-@st.cache_data(show_spinner=False, max_entries=2, ttl=6 * 3600)
+@st.cache_data(show_spinner=False, max_entries=8, ttl=6 * 3600)
 def _plink(name, _mt):
     return pd.read_csv(_plink_file(name), dtype=str, encoding="utf-8-sig").fillna("")
 
@@ -374,32 +376,63 @@ def pms_info(ingredient, company=""):
     keys, _ = _cores(ingredient)
     if not keys:
         return {"결과": "성분을 찾지 못함", "출처": "식약처 재심사"}
-    rj = _rejdge()
-    if rj is None or rj.empty:
-        return {"결과": "재심사 자료 없음(연결 안 됨)", "출처": "식약처 재심사"}
-    ap = at._ap_rows(keys, ["품목명", "업체명", "주성분", "주성분(영문)"])
+    ap = at._ap_rows(keys, ["품목기준코드", "품목명", "업체명", "주성분", "주성분(영문)"])
     ap = ap[at._single(ap)]
     if company:
         ap = ap[ap["업체명"].astype(str) == company]
     names = set(ap["품목명"].astype(str).str.replace(r"\s+", "", regex=True))
-    sub = rj[rj["_n"].isin(names)]
-    if sub.empty:
-        return {"결과": "재심사 대상 품목 없음(또는 못 찾음)", "출처": "식약처 재심사"}
     today = pd.Timestamp.now().normalize()
+    # ① 공식: 식약처 재심사 품목현황 (품목기준코드로 이음, 재심사종료일이 적혀 있다)
+    # 성분 전체를 막는 것은 신약(6년)·희귀(10년) 재심사와 그 잔여기간 — 새 효능 추가 등 4년 재심사는 그 부분만 막는다
+    _whole = re.compile(r"(?:6|10)\s*년")
+    off_rows, off_ends, part_rows = [], [], []
+    try:
+        from core import regdates as RD
+        rx, _ = RD.official_rows(ap["품목기준코드"] if "품목기준코드" in ap.columns else [])
+    except Exception:
+        rx = pd.DataFrame()
+    for _, r in rx.iterrows():
+        e = _d(r.get("재심사종료일", ""))
+        row = {"품목": str(r.get("제품명", ""))[:40], "업체": str(r.get("업체명", ""))[:30],
+               "구분": r.get("재심사구분", ""), "시작": _ds(_d(r.get("재심사시작일", ""))),
+               "종료(공식)": _ds(e), "진행 중": bool(pd.notna(e) and e >= today)}
+        if _whole.search(str(r.get("재심사구분", ""))):
+            off_rows.append(row)
+            if pd.notna(e):
+                off_ends.append(e)
+        else:
+            part_rows.append(row)
+    # ② 계산: 재심사 시트(시작일 + 구분의 기간) — 공식 목록에 없을 때 대신 쓴다
     rows, ends = [], []
-    for _, r in sub.iterrows():
-        e, how = _pms_end(r["구분"], r["시작"])
-        if pd.notna(e):
-            ends.append(e)
-        rows.append({"품목": str(r["품목"])[:40], "업체": str(r["업체"])[:30], "구분": r["구분"], "시작": _ds(r["시작"]),
-                     "종료(시작일+기간)": _ds(e) if pd.notna(e) else (how or "구분에 기간 없음 — 확인 필요"), "계산": how,
-                     "마지막 보고기한": _ds(r["마지막 보고기한"]), "결과일": _ds(r["결과일"]),
-                     "진행 중": bool(pd.notna(e) and e >= today)})
+    rj = _rejdge()
+    if rj is not None and not rj.empty:
+        sub = rj[rj["_n"].isin(names)]
+        for _, r in sub.iterrows():
+            e, how = _pms_end(r["구분"], r["시작"])
+            if pd.notna(e) and _whole.search(str(r["구분"])):
+                ends.append(e)
+            rows.append({"품목": str(r["품목"])[:40], "업체": str(r["업체"])[:30], "구분": r["구분"], "시작": _ds(r["시작"]),
+                         "종료(시작일+기간)": _ds(e) if pd.notna(e) else (how or "구분에 기간 없음 — 확인 필요"), "계산": how,
+                         "마지막 보고기한": _ds(r["마지막 보고기한"]), "결과일": _ds(r["결과일"]),
+                         "진행 중": bool(pd.notna(e) and e >= today)})
+    if not rows and not off_rows and not part_rows:
+        return {"결과": "재심사 대상 품목 없음(또는 못 찾음)", "출처": "식약처 재심사"}
     rows.sort(key=lambda x: x["시작"])
-    last = max(ends) if ends else pd.NaT
-    return {"결과": {"재심사 품목 수": len(rows), "가장 늦은 종료": _ds(last), "목록": rows[:MAXN]},
-            "계산": "종료 = 재심사 시작일 + 구분의 기간(n년) − 1일 (종합분석 재심사 탭과 같은 자료). '잔여'는 원 품목 종료를 따름.",
-            "출처": "식약처 재심사(PMS) 자료"}
+    off_rows.sort(key=lambda x: x["시작"])
+    last_off = max(off_ends) if off_ends else pd.NaT
+    last_calc = max(ends) if ends else pd.NaT
+    last = last_off if pd.notna(last_off) else last_calc
+    res = {"재심사 품목 수": max(len(off_rows), len(rows)), "가장 늦은 종료": _ds(last),
+           "종료 근거": "식약처 재심사 품목현황(공식 종료일)" if pd.notna(last_off) else "계산(재심사 시작일 + 구분의 기간)",
+           "공식 목록(신약 6년·희귀 10년)": off_rows[:MAXN], "목록(재심사 시트)": rows[:MAXN]}
+    if part_rows:
+        res["부분 재심사(새 효능·용법 추가 등 — 그 부분만, 계산에서 뺌)"] = part_rows[:MAXN]
+    if pd.notna(last_off) and pd.notna(last_calc) and last_off != last_calc:
+        res["공식과 계산이 다름"] = f"공식 {_ds(last_off)} · 계산 {_ds(last_calc)} — 공식 날짜를 씁니다."
+    return {"결과": res,
+            "계산": "종료 = 식약처 재심사 품목현황의 재심사종료일(신약 6년·희귀 10년과 그 잔여기간만). "
+                    "그 목록에 없으면 재심사 시작일 + 구분의 기간(n년) − 1일. 4년 재심사(새 효능 등)는 그 부분만 막아 따로 적는다.",
+            "출처": "식약처 재심사 품목현황 · 재심사(PMS) 자료"}
 
 
 # ── 4. 제네릭 진입 시점 계산 ─────────────────────────────────────────────
@@ -475,12 +508,27 @@ def entry_timing(ingredient):
     pms = pms_info(ingredient, company=oco)          # 오리지널 회사 품목의 재심사만 (다른 회사 개량품 재심사는 빼고)
     pr_ = pms.get("결과")
     pms_end = _d(pr_["가장 늦은 종료"]) if isinstance(pr_, dict) else pd.NaT
+    # 신약 자료보호(오리지널 품목) — 식약처 자료보호의약품 목록. 효능·용법 추가 등 부분 보호는 따로 적는다.
+    dp_whole, dp_part = [], []
+    try:
+        from core import regdates as RD
+        _, dp = RD.official_rows(codes)
+        if not dp.empty:
+            whole = RD.protect_whole(dp)
+            for (_, r), w in zip(dp.iterrows(), whole):
+                (dp_whole if w else dp_part).append(
+                    {"품목": str(r.get("제품명", ""))[:40], "자료보호 구분": str(r.get("자료보호 구분", ""))[:40],
+                     "시작": _ds(_d(r.get("자료보호 시작일", ""))), "종료": _ds(_d(r.get("자료보호 종료일", "")))})
+    except Exception:
+        pass
+    dp_end = max([_d(x["종료"]) for x in dp_whole if x["종료"] != "-"], default=pd.NaT)
     link = patent_link(ingredient)
     today = pd.Timestamp.now().normalize()
-    parts = [d for d in (sub_d, pms_end) if pd.notna(d)]
+    parts = [d for d in (sub_d, pms_end, dp_end) if pd.notna(d)]
     earliest = max(parts) if parts else pd.NaT
     why = ("물질특허 만료" if pd.notna(earliest) and earliest == sub_d else
-           "재심사 종료" if pd.notna(earliest) else "막는 물질특허·재심사 없음(자료 기준)")
+           "재심사 종료" if pd.notna(earliest) and earliest == pms_end else
+           "신약 자료보호 종료" if pd.notna(earliest) else "막는 물질특허·재심사·자료보호 없음(자료 기준)")
 
     def fmt(lst):
         return [{**{k: v for k, v in x.items() if k != "만료"}, "만료": _ds(x["만료"])}
@@ -489,10 +537,16 @@ def entry_timing(ingredient):
            "정해진 이유": why, "계산에 쓴 특허": basis,
            "막는 특허(물질·물질기타, 이미 끝난 것 포함)": fmt(block),
            "재심사 종료(오리지널 품목)": _ds(pms_end) if pd.notna(pms_end) else (pr_ if isinstance(pr_, str) else "기간 정보 없음"),
+           "재심사 종료 근거": pr_.get("종료 근거", "") if isinstance(pr_, dict) else "",
+           "신약 자료보호 종료(오리지널 품목)": _ds(dp_end) if pd.notna(dp_end) else "목록에 없음(식약처 자료보호의약품 목록 기준)",
            "회피 가능할 수 있는 특허(계산에서 뺌: 염·결정형·용도)": fmt(avoid),
            "그 밖의 특허(조성·제법·제형 등 — 개별 검토)": fmt(other)}
     if elsewhere:
         res["다른 성분 특허로 보여 계산에서 뺀 물질특허"] = fmt(elsewhere)
+    if dp_whole:
+        res["신약 자료보호(오리지널 품목)"] = dp_whole[:6]
+    if dp_part:
+        res["부분 자료보호(효능·용법 추가 등 — 그 부분만, 계산에서 뺌)"] = dp_part[:6]
     pr = link.get("우판권", {})
     # 우판권(단일제)이 이미 시작됐다면 실제로 제네릭이 나온 날 — 계산보다 빠르면 특허 심판 등으로 넘은 것
     starts = [_d(re.findall(r"\d{4}-\d{2}-\d{2}", g["판매금지 기간"])[0]) for g in pr.get("묶음(성분·함량·제형·기간)", [])
@@ -523,7 +577,7 @@ def entry_timing(ingredient):
         res["참고"] = (f"계산된 날짜({_ds(earliest)})가 이미 지났습니다 — 지금은 물질특허·재심사가 막지 않는 상태(자료 기준). "
                      "실제 제네릭 발매 여부는 약가 조회(제네릭 등재 시점)로 확인.")
     return {"결과": res, "규칙(초안)": RULES, "주의": RULE_NOTE + " 존속기간 연장 여부·심판 결과는 이 계산에 없음.",
-            "출처": "식약처 특허목록 · 재심사 · 우선판매품목허가 · 통지의약품"}
+            "출처": "식약처 특허목록 · 재심사 품목현황 · 자료보호의약품 목록 · 우선판매품목허가 · 통지의약품"}
 
 
 FUNCS = {f.__name__: f for f in (patent_detail, patent_link, pms_info, entry_timing)}
@@ -533,9 +587,9 @@ TOOLS = [
      "parameters": {"type": "object", "properties": {"ingredient": _S, "include_combo": {"type": "boolean"}}, "required": ["ingredient"]}},
     {"name": "patent_link", "description": "성분의 허가특허연계 공개 목록: 통지의약품(제네릭 허가 신청 통지 — 건수·함량·제형·신청일, 회사명 비공개)과 우선판매품목허가(우판권 — 품목·업체·동일의약품 판매금지 기간·진행 중 여부).",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
-    {"name": "pms_info", "description": "성분 단일제 품목의 재심사(PMS) 구분·시작일·종료(시작일+구분의 기간)·마지막 보고기한·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
+    {"name": "pms_info", "description": "성분 단일제 품목의 재심사(PMS) 구분·시작일·종료일(식약처 재심사 품목현황의 공식 종료일, 없으면 시작일+기간 계산)·진행 중 여부. 재심사 중에는 같은 성분 제네릭 허가가 어렵다.",
      "parameters": {"type": "object", "properties": {"ingredient": _S, "company": _S}, "required": ["ingredient"]}},
-    {"name": "entry_timing", "description": "제네릭이 가장 빨리 나올 수 있는 시점을 규칙대로 계산: 물질특허(물질기타 포함) 만료와 재심사 종료 중 늦은 날 + 우판권 판매금지 기간, 회피 가능할 수 있는 염·결정형·용도 특허는 따로. 진입 시점은 직접 계산하지 말고 이 도구로.",
+    {"name": "entry_timing", "description": "제네릭이 가장 빨리 나올 수 있는 시점을 규칙대로 계산: 물질특허(물질기타 포함) 만료·재심사 종료(공식)·신약 자료보호 종료 중 가장 늦은 날 + 우판권 판매금지 기간. 회피 가능할 수 있는 염·결정형·용도 특허와 부분 자료보호는 따로. 진입 시점은 직접 계산하지 말고 이 도구로.",
      "parameters": {"type": "object", "properties": {"ingredient": _S}, "required": ["ingredient"]}},
 ]
 

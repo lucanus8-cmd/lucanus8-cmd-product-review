@@ -224,6 +224,19 @@ with f3:
     sel_year = st.selectbox("이 연도까지 특허 만료", list(range(cy, cy + 16)), index=5,
                             help="선택한 유형 특허가 이 연도까지 만료(또는 없음)인 후보만")
 
+# ⑦ 재심사·자료보호 (식약처 공식 목록 — 로봇이 매일 받는 재심사 품목현황·자료보호의약품 목록)
+from core import regdates as _RD   # noqa: E402
+_rd = _RD.by_key()
+g1, g2 = st.columns([1, 2])
+rd_year = g1.selectbox("⑦ 재심사·자료보호가 이 연도까지 끝난 것만", ["상관없음"] + list(range(cy, cy + 11)), index=0,
+                       key="sugg_rd_year",
+                       help="식약처 재심사 품목현황의 공식 재심사종료일과 신약 자료보호 종료일(그 성분 단일제 품목 중 가장 늦은 날)이 "
+                            "이 연도까지인 후보만. 목록에 없는 성분은 통과(재심사·자료보호 없음으로 봄).")
+if _rd is None:
+    g2.caption("재심사·자료보호 목록을 아직 받지 못했습니다 — ⑦ 조건과 종료일 칸은 건너뜁니다.")
+else:
+    g2.caption("재심사 종료 = 식약처 재심사 품목현황 공식 종료일 · 자료보호 종료 = 신약 자료보호(효능·용법 추가 등 부분 보호 제외)")
+
 # ④ ATC — 접어 둔다
 atc_on = sum(1 for kk, v in st.session_state.items() if str(kk).startswith("sugg_atc_") and v)
 atc_box = st.expander("④ ATC 계열로 좁히기 (선택)" + (f" · {atc_on}단계 고름" if atc_on else ""), expanded=bool(atc_on))
@@ -277,6 +290,13 @@ if HAS_REG and ptypes and not res.empty:
                 return False
         return True
     res = res[res.apply(clear_by, axis=1).astype(bool)]
+if _rd is not None and not res.empty and "_key" in res.columns:
+    _kk = res["_key"].astype(str)
+    res["_rx"] = pd.to_datetime(_kk.map(_rd["재심사종료"]), errors="coerce")
+    res["_dp"] = pd.to_datetime(_kk.map(_rd["자료보호종료"]), errors="coerce")
+    if rd_year != "상관없음":
+        _lim = pd.Timestamp(year=int(rd_year), month=12, day=31)
+        res = res[(res["_rx"].isna() | (res["_rx"] <= _lim)) & (res["_dp"].isna() | (res["_dp"] <= _lim))]
 for col, sel in atc_pick.items():
     if col in res.columns:
         res = res[res[col].astype(str).str.strip().isin(sel)]
@@ -307,11 +327,16 @@ if HAS_REG:
     for lab, kk in PT_COLS:
         res[f"{lab} 만료"] = pd.to_datetime(res.get(f"특허만료_{kk}")).dt.date.astype("string")
         res[f"{lab} 근거"] = res.get(f"근거_{kk}", pd.Series("", index=res.index)).fillna("")
+rd_cols = []
+if _rd is not None and "_rx" in res.columns:
+    res["재심사 종료"] = res["_rx"].dt.date.astype("string")
+    res["자료보호 종료"] = res["_dp"].dt.date.astype("string")
+    rd_cols = ["재심사 종료", "자료보호 종료"]
 atc_last = atc_lv[-1] if len(atc_lv) > 1 else None
 if atc_last and atc_last in res.columns:
     res["ATC 상세"] = res[atc_last]
 cols = ([name] + (["ATC"] if "ATC" in res.columns else []) + (["ATC 상세"] if "ATC 상세" in res.columns else [])
-        + ["시장규모(억)", "CAGR(%)"] + dmf_cols + ([f"{lab} 만료" for lab, _ in PT_COLS] if HAS_REG else []))
+        + ["시장규모(억)", "CAGR(%)"] + dmf_cols + ([f"{lab} 만료" for lab, _ in PT_COLS] if HAS_REG else []) + rd_cols)
 src_cols = [f"{lab} 근거" for lab, _ in PT_COLS] if HAS_REG else []
 st.markdown(f"#### ✅ 조건 충족 후보 {len(res):,}개")
 show_src = st.checkbox("특허 근거 표시 (그 만료일이 어느 품목·유형의 특허에서 왔는지)", value=False, key="sugg_src") if HAS_REG else False
