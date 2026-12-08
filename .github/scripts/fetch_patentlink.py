@@ -2,6 +2,8 @@
 
   KIND=notice   통지의약품                (https://nedrug.mfds.go.kr/pbp/CCBAM01/getSearchList)
   KIND=priority 우선판매품목허가 의약품    (https://nedrug.mfds.go.kr/pbp/CCBAL01/getSearchList)
+  KIND=dataprotect 자료보호의약품·자료인용 품목 · KIND=reexam 재심사 품목현황(공식 종료일)
+  KIND=orphan 희귀의약품 지정 · KIND=orphandev 개발단계 희귀의약품
 
 공개 자료만 받는다. 매출 자료는 읽지도 적지도 않는다.
 받은 줄 수가 화면에 적힌 '총 N건'보다 많이 모자라면 실패로 끝내고 파일을 쓰지 않는다.
@@ -24,6 +26,13 @@ KINDS = {
                "extra": {}},
     "priority": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAL01/getSearchList", "key": "우선판매품목허가일", "min": 400,
                  "extra": {"expYn": "", "expireYn": ""}},
+    # 자료보호의약품 및 자료인용 품목현황 (https://nedrug.mfds.go.kr/PPCAC13)
+    "dataprotect": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAQ04/getList", "key": "자료보호", "min": 600, "extra": {}},
+    # 신약 등의 재심사 — 재심사 품목현황 (https://nedrug.mfds.go.kr/PPBAN02002) — 공식 재심사종료일
+    "reexam": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAQ02/getList", "key": "재심사구분", "min": 1800, "extra": {}},
+    # 희귀의약품 지정 (https://nedrug.mfds.go.kr/PPCAF01) · 개발단계 희귀의약품 (PPCAF02)
+    "orphan": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAB01/getList", "key": "대상질환", "min": 300, "extra": {}},
+    "orphandev": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAB02/dev", "key": "대상질환", "min": 40, "extra": {}},
 }
 KIND = os.environ.get("KIND") or "notice"
 CFG = KINDS[KIND]
@@ -65,6 +74,12 @@ def parse(text):
     for tr in tb.xpath("./tbody/tr"):
         tds = tr.xpath("./td")
         if len(tds) < 3:
+            # 한 품목이 두 줄(tr)에 걸친 표(재심사 품목현황: 둘째 줄에 업종·재심사종료일) — 앞 줄에 이어 붙인다
+            if tds and rows and len(rows[-1]) + len(tds) <= len(hdr):
+                for td in tds:
+                    v = " ".join(td.text_content().split())
+                    h = hdr[len(rows[-1])]
+                    rows[-1].append(v[len(h):].strip() if h and v.startswith(h) else v)   # 좁은 화면용 칸 이름 떼기
             continue
         r = [" ".join(td.text_content().split()) for td in tds]
         for i, h in enumerate(hdr[:len(r)]):          # 좁은 화면용 칸 이름 접두어 떼기
@@ -150,6 +165,7 @@ def main():
     with open(META, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=1)
     print(json.dumps(meta, ensure_ascii=False))
+    print("칸별 빈칸 수: " + " · ".join(f"{h} {sum(1 for r in rows if not r[i])}" for i, h in enumerate(hdr)))
     print("맨 앞 3줄 / 맨 뒤 2줄:")
     for r in rows[:3] + rows[-2:]:
         print("   " + " | ".join(x[:40] for x in r))
