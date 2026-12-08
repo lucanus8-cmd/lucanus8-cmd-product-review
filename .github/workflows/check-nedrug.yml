@@ -33,7 +33,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.what == 'jpind' && 200 || inputs.what == 'eebuild' && 340 || inputs.what == 'v2all' && 150 || inputs.what == 'v2salesdb' && 90 || inputs.what == 'v2realflow' && 120 || inputs.what == 'keytest' && 120 || inputs.what == 'keyflow' && 150 || 45 }}
+    timeout-minutes: ${{ inputs.what == 'jpind' && 200 || inputs.what == 'eebuild' && 340 || inputs.what == 'v2all' && 150 || inputs.what == 'v2salesdb' && 90 || inputs.what == 'v2realflow' && 120 || inputs.what == 'keytest' && 120 || inputs.what == 'keyflow' && 150 || inputs.what == 'rdtest' && 90 || 45 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -580,6 +580,27 @@ jobs:
             python .github/scripts/check_v2_realflow.py "$PWD" "지금${r}" 8621 || true
             python .github/scripts/check_v2_realflow.py /tmp/v2new "패치${r}" 8622 || true
           done
+
+      - name: 재심사 공식 종료일·자료보호 패치 시험 — AI 진입 시점 + 제품 제안 ⑦ 필터 화면 (패치는 로봇 복사본에만, 사이트에 쓰지 않음)
+        if: inputs.what == 'rdtest'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          git apply .github/patches/regdates.patch && echo "패치 적용됨"
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests
+          python - <<'PY'
+          import base64, json, os, sys
+          sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
+          import gsheet
+          os.makedirs(".streamlit", exist_ok=True)
+          open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
+          import bootstrap
+          print("자료 만들기:", bootstrap._do_build(only={"approval", "patent", "clinical", "price", "iqvia", "ubist"}, include_sales=True, force=True))
+          PY
+          echo "── ① AI 진입 시점·재심사 도구 ──"
+          python .github/scripts/check_ai_patent.py || true
+          echo "── ② 제품 제안 ⑦ 필터 화면 ──"
+          python .github/scripts/check_v2_sugg_rd.py "$PWD" 8631 || true
 
       - name: 통지의약품·우선판매품목허가 목록 받기 시험 (공개 자료, 저장 안 함)
         if: inputs.what == 'plink'
