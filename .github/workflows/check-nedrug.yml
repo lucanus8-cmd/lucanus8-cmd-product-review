@@ -585,8 +585,9 @@ jobs:
         if: inputs.what == 'plink'
         run: |
           python -m pip install --quiet requests==2.32.3 lxml==5.3.0
-          KIND=notice OUT=out/plink/notice.csv python .github/scripts/fetch_patentlink.py || true
-          KIND=priority OUT=out/plink/priority.csv python .github/scripts/fetch_patentlink.py || true
+          for k in ${{ inputs.words || 'notice priority' }}; do
+            echo "════ $k"; KIND=$k OUT=out/plink/$k.csv python .github/scripts/fetch_patentlink.py || true
+          done
 
       - name: 통지·우판 받은 파일 남기기
         if: always() && inputs.what == 'plink'

@@ -2,6 +2,8 @@
 
   KIND=notice   통지의약품                (https://nedrug.mfds.go.kr/pbp/CCBAM01/getSearchList)
   KIND=priority 우선판매품목허가 의약품    (https://nedrug.mfds.go.kr/pbp/CCBAL01/getSearchList)
+  KIND=dataprotect 자료보호의약품·자료인용 품목 · KIND=reexam 재심사 품목현황(공식 종료일)
+  KIND=orphan 희귀의약품 지정 · KIND=orphandev 개발단계 희귀의약품
 
 공개 자료만 받는다. 매출 자료는 읽지도 적지도 않는다.
 받은 줄 수가 화면에 적힌 '총 N건'보다 많이 모자라면 실패로 끝내고 파일을 쓰지 않는다.
@@ -24,6 +26,13 @@ KINDS = {
                "extra": {}},
     "priority": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAL01/getSearchList", "key": "우선판매품목허가일", "min": 400,
                  "extra": {"expYn": "", "expireYn": ""}},
+    # 자료보호의약품 및 자료인용 품목현황 (https://nedrug.mfds.go.kr/PPCAC13)
+    "dataprotect": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAQ04/getList", "key": "자료보호", "min": 600, "extra": {}},
+    # 신약 등의 재심사 — 재심사 품목현황 (https://nedrug.mfds.go.kr/PPBAN02002) — 공식 재심사종료일
+    "reexam": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAQ02/getList", "key": "재심사구분", "min": 1800, "extra": {}},
+    # 희귀의약품 지정 (https://nedrug.mfds.go.kr/PPCAF01) · 개발단계 희귀의약품 (PPCAF02)
+    "orphan": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAB01/getList", "key": "대상질환", "min": 300, "extra": {}},
+    "orphandev": {"url": "https://nedrug.mfds.go.kr/pbp/CCBAB02/dev", "key": "대상질환", "min": 40, "extra": {}},
 }
 KIND = os.environ.get("KIND") or "notice"
 CFG = KINDS[KIND]
