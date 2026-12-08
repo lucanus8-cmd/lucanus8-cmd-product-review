@@ -1,0 +1,13 @@
+{
+ "kind": "orphan",
+ "fetched_at": "2026-12-08 16:32 KST",
+ "source": "https://nedrug.mfds.go.kr/pbp/CCBAB01/getList",
+ "rows": 414,
+ "site_total": 414,
+ "columns": [
+  "성분명(한글)",
+  "성분명(영문)",
+  "제형",
+  "대상질환"
+ ]
+}

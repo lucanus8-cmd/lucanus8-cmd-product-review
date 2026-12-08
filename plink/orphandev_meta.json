@@ -1,0 +1,14 @@
+{
+ "kind": "orphandev",
+ "fetched_at": "2026-12-08 16:32 KST",
+ "source": "https://nedrug.mfds.go.kr/pbp/CCBAB02/dev",
+ "rows": 73,
+ "site_total": 73,
+ "columns": [
+  "성분명(한글)",
+  "성분명(영문)",
+  "제형",
+  "예상되는 대상질환",
+  "신청자명"
+ ]
+}
