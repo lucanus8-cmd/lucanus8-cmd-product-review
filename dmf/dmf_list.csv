@@ -238,7 +238,7 @@
 별표1,20050831-16-C-95-02,브롬화시메트로피움,파미래주식회사,Alkaloids Private Ltd.,"25/3, Gundlapochampally, Medchal-Malkajgiri District, Telangana State 500 100, India",인도,2005-08-31,2009-05-21,2021,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20050831-17-C-14-04,비페닐디메칠디카르복실레이트,화일약품(주),"Zhejiang Hisoar Pharm Co., Ltd.","NO.100, Waisha Branch Rd. Jiaojiang Taizhou Zhejiang, China",중국,2005-08-31,2014-06-26,2016,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20050831-18-C-100-05,사이클로스포린,한국애브비(주),AbbVie Inc.,"1401 Sheridan Road, North Chicago, IL, 60064-4000, USA",미국,2005-08-31,2015-07-31,2021,정상,,v1.0.0/2021,v1.0.0/2021
-별표1,20050831-18-C-96-01,사이클로스포린,(주)종근당바이오,(주)종근당바이오,경기도 안산시 단원구 신원로 292,대한민국,2005-08-31,2026-08-28,2025,정상,,v1.4.5/2026,v1.2.0/2023
+별표1,20050831-18-C-96-01,사이클로스포린,(주)종근당바이오,(주)종근당바이오,경기도 안산시 단원구 신원로 292,대한민국,2005-08-31,2026-08-28,2025,정상,,v1.4.5/2026,v1.4.0/2026(r)
 별표1,20050831-18-C-97-02,사이클로스포린,(주)삼오제약,Sicor Societa' Italiana Corticosteroidi S.R.L,"Via Terrazzano, 77 20017 RHO(MI), Italy",이탈리아,2005-08-31,,2020,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20050831-18-C-98-03,사이클로스포린,(주)삼오제약,TAPI Czech Industries s.r.o. / TAPI Hungray Industries Kft.,"Ostravska 305/29, Komarov, 747 70 Opava, Czech Republic / Pallagi ut 13 Debrecen 4042, Hungary / 024/180 Hrsz., Sajobabony, 3792, Hungary",체코공화국 / 헝가리,2005-08-31,2025-02-05,2026,정상,,v1.3.3/2026,v1.3.0/2026
 별표1,20050831-18-C-99-04,사이클로스포린,한국노바티스(주),Sterling Pharma Ringaskiddy Limited / [조품제조원] Sandoz GmbH / Suanfarma Italia S.p.A.,"Ringaskiddy, Cork, P43 FR63, Ireland / Biochemiestraβe10, 6250 Kundl, Austria / Corso Verona, 165-38068 Rovereto(TN), Italy",아일랜드 / 오스트리아 / 이탈리아,2005-08-31,2024-09-19,2021,정상,,v1.3.1/2024,v1.2.0/2023
@@ -282,7 +282,7 @@
 ,20050831-20-A-21-05(1),세파클러수화물,화일약품(주),Lupin Limited,"Unit-1, 198-202 New Industrial area No.2 Dist. - Raisen Mandideep Madhya Pradesh 462046, India",인도,2011-12-30,2025-05-21,2021,취하,2025-05-21,v1.0.0/2021,
 별표1,20050831-20-A-21-05(11)-A,세파클러수화물,대웅바이오(주),Lupin Limited,"198-202, New Industrial Area No 2, Mandideep – 462046 District - Raisen Madhya Pradesh, India",인도,2012-02-24,2026-04-13,2025,정상,,v1.5.2/2026,v1.5.0/2024
 별표1,20050831-20-A-21-05(12),세파클러수화물,(주)파마피아,Lupin LTD,"Unit-1, 198-202, New industrial area no.2 Dist. - Raisen mandideep Madhya Pradesh 462046, India",인도,2012-02-24,,2025,정상,,,
-별표1,20050831-20-A-21-05(14),세파클러수화물,(주)보령,LUPIN LTD,"Unit-1, 198-202, New industrial area no.2 Dist. - Raisen mandideep Madhya Pradesh 462046, India",인도,2012-05-18,,2025,정상,,,
+별표1,20050831-20-A-21-05(14),세파클러수화물,(주)보령,LUPIN LTD,"Unit-1, 198-202, New industrial area no.2 Dist. - Raisen mandideep Madhya Pradesh 462046, India",인도,2012-05-18,,2026,정상,,,
 별표1,20050831-20-A-21-05(15),세파클러수화물,(주)테라젠이텍스,LUPIN LTD,"198-202, NEW INDUSTRIAL AREA NO. 2, mandideep-462046, DIST RAISEN, M.P. INDIA",인도,2012-05-18,2026-02-03,2016,취하,2026-02-03,,
 별표1,20050831-20-A-21-05(16),세파클러수화물,경동제약(주),Lupin Ltd.,"Unit-1, 198-202, New industrial area no.2 Dist. - Raisen mandideep Madhya Pradesh 462046, India",인도,2014-04-17,2025-01-08,2025,정상,,,
 별표1,20050831-20-A-21-05(17),세파클러수화물,(주)마성엘에스,Lupin Limited,"Unit-1, 198-202, New Industrial Area No. 2, Mandideep-462046, Dist Raisen, M.P. India",인도,2015-01-26,,2019,정상,,,
@@ -516,7 +516,7 @@
 별표1,20050831-40-C-140-02,레보세티리진염산염,한국유씨비제약(주),UCB Farchim SA,"Z.I. De Planchy d`Avau Chemin de Croix Blanche 10 CH-1630 Bulle, Switzerland (Allee de la Recherche 60 B-1070 Bruxelles Belgium)",스위스,2005-08-31,2024-06-26,2026,정상,,v1.2.3/2026,v1.2.0/2024
 별표1,20050831-40-C-141-03,세티리진염산염,한국유씨비제약(주),UCB Farchim S.A,"Z.I Planchy d''Avau, Chemin de Croix Blanche 10 CH-1630 Bulle, Switzerland",스위스,2005-08-31,2022-05-27,2026,정상,,v1.2.2/2026,v1.0.0/2021
 별표1,20050831-40-C-142-04,세티리진염산염,(주)삼오제약,Glochem Industries Pvt. Ltd.,"Sy. No. 174 to 176, IDA, Bollaram, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2005-08-31,2025-12-11,2026,정상,,v1.5.2/2026,v1.5.0/2025
-별표1,20050831-40-C-142-04(1),세티리진염산염,성우화학(주),Glochem Industries Private Limited,"Survey Nos. 174 to 176, IDA, Bollaram, Jinnaram Mandal, Sangareddy District – 502 325, Telangana State, India",인도,2011-11-25,2024-04-29,2025,정상,,,
+별표1,20050831-40-C-142-04(1),세티리진염산염,성우화학(주),Glochem Industries Private Limited,"Survey Nos. 174 to 176, IDA, Bollaram, Jinnaram Mandal, Sangareddy District – 502 325, Telangana State, India",인도,2011-11-25,2024-04-29,2026,정상,,,
 별표1,20050831-40-C-142-04(3),세티리진염산염,엠피크코리아(주),Glochem Industries Private Limited,"Sy. No. 174 to 176, IDA, Bollaram, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2026-11-26,,,정상,,,
 별표1,20050831-40-C-145-06,세티리진염산염,화일약품(주),Dr. Reddy's Laboratories Limited.,"Plot No. 137 & 138, 145 & 146, Sri Venkateswara Co-operative industial estate,Bollaram, Jinnaram Mandal, Sangareddy District, Telangana state, INDIA",인도,2005-08-31,2026-01-29,2025,정상,,v1.3.3/2026,v1.2.2/2024
 별표1,20050831-40-C-145-06(1),세티리진염산염,화일약품(주),"Dr.Reddy''s Laboratories, Ltd. / [소분제조소] 화일약품(주)","Plot No. 137 & 138, 145 & 146, Sri Venkateswara Co-operative industial estate,Bollaram, Jinnaram Mandal, Sangareddy District, Telangana state, INDIA / 경기도 화성시 향남읍 발안공단로1길 45",인도 / 대한민국,2011-05-31,2026-02-03,2025,정상,,,
@@ -610,7 +610,7 @@
 별표1,20050831-6-C-68-03,로라타딘,(주)상진상사,Cadila Pharmaceuticals Limited.,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2005-08-31,2025-03-27,2026,정상,,v1.3.2/2026,v1.0.0/2021
 기타,20050831-6-C-68-03(1),로라타딘,아이엠씨디코리아주식회사,Cadila Pharmaceuticals Limited,"294, G.I.D.C.,Ankleshwar, Gujarat State, India",인도,2011-04-14,2025-04-16,2026,정상,,,
 별표1,20050831-6-C-68-03(10),로라타딘,(주)파마피아,Cadila Pharmaceuticals Ltd.,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2017-02-14,2019-11-29,2021,정상,,v1.0.1/2021,
-별표1,20050831-6-C-68-03(11),로라타딘,에이징생명과학(주),Cadila Pharmaceuticals Limited,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2020-02-12,2023-02-13,2021,정상,,,
+별표1,20050831-6-C-68-03(11),로라타딘,에이징생명과학(주),Cadila Pharmaceuticals Limited,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2020-02-12,2023-02-13,2026,정상,,,
 별표1,20050831-6-C-68-03(12),로라타딘,주식회사산일파마,Cadila Pharmaceuticals Limited.,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2020-04-21,,2025,정상,,,
 기타,20050831-6-C-68-03(2),로라타딘,성우화학(주),Cadila Pharmaceuticals Limited.,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2011-05-16,,2015,정상,,,
 기타,20050831-6-C-68-03(3),로라타딘,대신무약(주),Cadila Pharmaceuticals Limited,"294, G.I.D.C., Ankleshwar, Gujarat State, India",인도,2011-07-15,2017-12-08,2021,정상,,v1.0.1/2021,
@@ -637,18 +637,18 @@
 별표1,20050831-61-C-189-04(7),케토롤락트로메타민염,(주)파마피아,Dr. Reddy's Laboratories Ltd.,"Chemical Technical Operations-Unit-II Plot No. 1, 75A, 75B, 105, 110, 111 & 112 Sri Venkateswara Co-operative Industrial Estate Bollaram, Village, Jinnaram Mandal, Sangareddy District, Telangana, 502325, India",인도,2018-03-26,2026-01-30,2021,정상,,,
 별표1,20050831-61-C-189-04(8),케토롤락트로메타민염,하나제약(주),Dr. Reddy's Laboratories Ltd.,"Chemical Technical Operations-Unit-II Plot No. 1, 75A, 75B, 105, 110, 111 & 112 Sri Venkateswara Co-operative Industrial Estate Bollaram, Village, Jinnaram Mandal, Sangareddy District, Telangana, 502325, India",인도,2018-08-13,2025-09-09,2022,정상,,,
 별표1,20050831-62-A-115-01,클래리트로마이신,한미정밀화학(주),한미정밀화학(주),경기도 시흥시 경제로 57,대한민국,2005-08-31,2016-12-16,2025,정상,,v1.0.1/2025,v1.0.0/2021
-별표1,20050831-62-A-119-02,클래리트로마이신,(주)성진엑심,Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2005-08-31,2026-10-21,2021,정상,,v1.8.1/2026,v1.7.0/2026
-별표1,20050831-62-A-119-02(10),클래리트로마이신,(주)케이알팜,Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2019-09-04,2026-10-23,2021,정상,,,
-별표1,20050831-62-A-119-02(11),클래리트로마이신,대한뉴팜(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2020-03-11,2026-11-17,2021,정상,,,
-별표1,20050831-62-A-119-02(12),클래리트로마이신,화일약품(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2020-08-28,2026-09-01,,정상,,,
-별표1,20050831-62-A-119-02(13),클래리트로마이신,에이치엘비제약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2021-04-28,2025-09-08,,정상,,,
+별표1,20050831-62-A-119-02,클래리트로마이신,(주)성진엑심,Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2005-08-31,2026-10-21,2026,정상,,v1.8.2/2026,v1.7.0/2026
+별표1,20050831-62-A-119-02(10),클래리트로마이신,(주)케이알팜,Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2019-09-04,2026-10-23,2026,정상,,,
+별표1,20050831-62-A-119-02(11),클래리트로마이신,대한뉴팜(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2020-03-11,2026-11-17,2026,정상,,,
+별표1,20050831-62-A-119-02(12),클래리트로마이신,화일약품(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2020-08-28,2026-09-01,2026,정상,,,
+별표1,20050831-62-A-119-02(13),클래리트로마이신,에이치엘비제약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2021-04-28,2025-09-08,2026,정상,,,
 별표1,20050831-62-A-119-02(14),클래리트로마이신,대신무약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2026-12-02,,,정상,,,
 별표1,20050831-62-A-119-02(2),클래리트로마이신,삼아제약(주),Ind-swift Laboratories Limitde,"Village Bhagwanpur, Barwala Road, Derabassi, District - S.A.S. Nagar (Mohali) Punjab, India",인도,2011-04-29,2024-02-05,2017,정상,,,
-별표1,20050831-62-A-119-02(3),클래리트로마이신,신풍제약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507,District S.A.S Nagar (Mohali), Punjab, India",인도,2011-07-29,2026-11-17,2018,정상,,,
+별표1,20050831-62-A-119-02(3),클래리트로마이신,신풍제약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507,District S.A.S Nagar (Mohali), Punjab, India",인도,2011-07-29,2026-11-17,2026,정상,,,
 별표1,20050831-62-A-119-02(6),클래리트로마이신,일동제약(주),Ind-swift Laboratories Limited,"Village Bhagwanpur, Barwala Road, Derabassi, District S.A.S Nagar (Mohali), Punjab, India",인도,2013-03-12,2025-04-03,2021,취하,2025-04-03,,
 별표1,20050831-62-A-119-02(7),클래리트로마이신,(주)보령,Ind-Swift Laboratories Limited,"Village Bhagwanpur, Barwala Road, Derabassi, District S.A.S Nagar(Mohali), Punjab, India",인도,2011-04-14,2025-06-05,2022,취하,2025-06-05,,
-별표1,20050831-62-A-119-02(8),클래리트로마이신,명문제약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2014-08-28,2026-06-04,2022,정상,,,
-별표1,20050831-62-A-119-02(9),클래리트로마이신,(주)제뉴파마,Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2017-04-17,2025-05-02,2018,정상,,,
+별표1,20050831-62-A-119-02(8),클래리트로마이신,명문제약(주),Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2014-08-28,2026-06-04,2026,정상,,,
+별표1,20050831-62-A-119-02(9),클래리트로마이신,(주)제뉴파마,Synthimed Labs Private Limited,"Village Bhagwanpur, Barwala Road, Derabassi-140507, District S.A.S Nagar (Mohali), Punjab, India",인도,2017-04-17,2025-05-02,2026,정상,,,
 별표1,20050831-62-A-163-05,클래리트로마이신,(주)상진상사,Alembic Pharmaceuticals Limited,"Vill Panelav, P.O. Tajpura, Nr. Baska, Tal. Halol, Dist. Panchmahal-389 350, Gujarat State, India",인도,2005-08-31,2020-02-03,2020,정상,,v1.0.0/2021,v1.0.0/2021
 기타,20050831-62-A-163-05(1),클래리트로마이신,화일약품(주),Alembic Pharmaceuticals Limited,"Vill Panelav, P.O. Tajpura, Nr. Baska, Tal. Halol, Dist. Panchmahal-389 350, Gujarat State, India",인도,2011-06-15,2020-05-26,2021,정상,,v1.0.0/2021,
 기타,20050831-62-A-163-05(2),클래리트로마이신,경동제약(주),Alembic Pharmaceuticals Limited,"Vill Panelav, P.O. Tajpura, Nr. Baska, Tal. Halol, Dist. Panchmahal-389 350, Gujarat State, India",인도,2011-06-30,2017-08-18,2021,정상,,v1.0.0/2021,
@@ -667,7 +667,7 @@
 별표1,20050831-64-C-191-02(4),토피소팜,(주)진영약품,"Sanyo Chemical Laboratories Co., Ltd. Toyama Factory","1-5-1, Yasuuchi, Yatsuo-Machi, Toyama-Shi, Toyama, 939-2366, Japan",일본,2022-01-12,,,정상,,,
 별표1,20050831-64-C-192-03,토피소팜,(주)마성엘에스,Egis Pharmaceuticals PLC(Egis Pharmaceuticals Private Limited Company),"H-1106 Budapest Kereszturi ut 30-38, Hungary",헝가리,2005-08-31,2021-02-05,2025,정상,,v1.0.2/2025,v1.0.0/2021
 기타,20050831-64-C-192-03(1),토피소팜,환인제약(주),Egis Pharmaceuticals PLC(Egis Pharmaceuticals Private Limited Company),"H-1106 Budapest Kereszturi ut 30-38, Hungary",헝가리,2011-10-14,2020-06-10,2025,정상,,,
-별표1,20050831-65-B-162-01,트리암시놀론,(주)삼오제약,Sicor Societa' Italiana Corticosteroidi S.R.L,"Via Terrazzano, 77 20017 RHO (MI)",이탈리아,2005-08-31,2022-06-03,2025,정상,,v1.1.1/2025,v1.0.0/2021
+별표1,20050831-65-B-162-01,트리암시놀론,(주)삼오제약,Sicor Societa' Italiana Corticosteroidi S.R.L,"Via Terrazzano, 77 20017 RHO (MI)",이탈리아,2005-08-31,2022-06-03,2026,정상,,v1.1.2/2026,v1.0.0/2021
 별표1,20050831-65-B-164-02,트리암시놀론,(주)삼오제약,Farmabios S.p.A,Via Pavia 1-27027 Gropello Cairoli(PV) Italy,이탈리아,2005-08-31,2020-06-15,2016,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20050831-66-B-167-02,트리플루살,(주)한서켐,(주)한서켐,경기도 평택시 포승읍 포승공단로 41,대한민국,2005-08-31,2008-01-28,2012,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20050831-66-B-171-04,트리플루살,화일약품(주),화일약품(주),경기도 화성시 향남읍 제약공단3길 57,대한민국,2005-08-31,2024-05-16,2024,취하,2024-05-16,v1.0.2/2024,v1.0.0/2021
@@ -748,7 +748,7 @@
 별표1,20050831-9-A-2-02(17),록시트로마이신,(주)동구바이오제약,Zhejiang Zhenyuan Pharmaceutical Co. Ltd.,"No. 61 North Yuedong Road, Shaoxing City, Zhejiang Province, P.R. of China",중국,2013-09-05,2026-02-03,,정상,,,
 별표1,20050831-9-A-2-02(18),록시트로마이신,㈜하이플,Zhejiang Zhenyuan Pharmaceutical Co. Ltd.,"No. 61 North Yuedong Road, Shaoxing City, Zhejiang Province, P.R. of China",중국,2014-03-10,2025-04-07,2021,정상,,,
 기타,20050831-9-A-2-02(3),록시트로마이신,코오롱제약(주),Zhejian Zhenyuan Pahrmaceutical Co. Ltd.,"No. 61 North Yuedong Road, Shaoxing City, Zhejiang Province, P.R. China",중국,2011-06-30,2020-05-26,2021,정상,,v1.0.0/2021,
-기타,20050831-9-A-2-02(4),록시트로마이신,삼아제약(주),"Zhejiang Zhenyuan Pharmaceutical Co., Ltd.","No. 61 North Yuedong Road, Shaoxing City, Zhejiang Province, P.R. China",중국,2011-06-15,2020-07-01,2012,정상,,v1.0.0/2021,
+기타,20050831-9-A-2-02(4),록시트로마이신,삼아제약(주),"Zhejiang Zhenyuan Pharmaceutical Co., Ltd.","No. 61 North Yuedong Road, Shaoxing City, Zhejiang Province, P.R. China",중국,2011-06-15,2026-12-09,2012,정상,,v1.0.0/2021,
 기타,20050831-9-A-2-02(6),록시트로마이신,유니메드제약(주),"Zhejiang Zhenyuan Pharmaceutical Co., Ltd.","No. 61 North Yuedong Road, Shaoxing City, Zhejiang Province, P.R. China",중국,2011-08-05,2020-05-26,2026,정상,,v1.0.0/2021,
 별표1,20050831-9-A-2-02(7),록시트로마이신,성이바이오(주),Zhejiang Zhenyuan Pharmaceutical Co. Ltd.,"Paojiang Industrial Zone(YueDong road) Shaoxing 312000 Zhejiang province P.R. China(No.1015,West Shengli Road.Shaoxing,312000 Zhejiang province P.R.China)",중국,2011-08-12,2022-07-15,2026,정상,,v1.0.0/2021,
 기타,20050831-9-A-2-02(9),록시트로마이신,대한뉴팜(주),Zhejiang Zhenyuan Pharmaceutical Co. Ltd.,"Paojiang Industrial Zone(YueDong road) Shaoxing 312000 Zhejiang province P.R. China (No.1015, West Shengli Road. Shaoxing, 312000 Zhejiang province P.R. China)",중국,2011-10-14,2026-11-18,2026,취하,2026-11-18,,
@@ -1008,7 +1008,7 @@
 별표1,20070521-60-B-250-18,카르베딜롤,신풍제약(주),신풍제약,경기도 안산시 단원구 원시로 7,대한민국,2007-05-21,,2015,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20070521-60-B-258-19,카르베딜롤,하나제약(주),하나제약,경기도 화성시 향남읍 제약공단3길 133,대한민국,2007-05-21,2023-05-02,2026,정상,,v1.1.4/2026,v1.0.0/2021
 별표1,20070521-66-B-261-09,트리플루살,하나제약(주),하나제약주식회사,경기도 화성시 향남읍 제약공단 3길 133,대한민국,2007-05-21,2010-10-11,2017,정상,,v1.0.0/2021,v1.0.0/2021
-별표1,20070521-71-B-246-04,프레드니솔론,(주)삼오제약,"Henan Lihua Pharmaceutical Co.,Ltd","Middle of Huanghe street, Anyang Hi-Tech Industry Development Zone, Henan",중국,2007-05-21,2024-09-05,2021,정상,,v1.2.0/2024,v1.1.0/2024
+별표1,20070521-71-B-246-04,프레드니솔론,(주)삼오제약,"Henan Lihua Pharmaceutical Co.,Ltd","Middle of Huanghe street, Anyang Hi-Tech Industry Development Zone, Henan",중국,2007-05-21,2024-09-05,2026,정상,,v1.2.1/2026,v1.1.0/2024
 별표1,20070521-80-D-9-01,디클로페낙나트륨,동방에프티엘(주),"Henan Dongtai Pharmaceutical Co., Ltd. / 동방에프티엘","East Changhong Road, Tangyin County, Anyang City, China / 경기도 화성시 향남읍 제약공단 4길 78",중국 / 대한민국,2007-05-21,2025-04-09,2024,취하,2025-04-09,v1.0.2/2024,v1.0.0/2021
 별표1,20070521-85-D-10-01,시프로플록사신염산염,동방에프티엘(주),동방에프티엘,경기도 화성시 향남읍 제약공단 4길 78,대한민국,2007-05-21,2025-08-08,2024,취하,2025-08-08,v1.0.2/2024,v1.0.0/2021
 별표1,20070614-48-E-48-01,펜디메트라진타르타르산염,(주)한서켐,한서켐(주),경기도 평택시 포승읍 포승공단로 41,대한민국,2007-06-14,2025-12-03,2026,정상,,v1.2.4/2026,v1.2.0/2026
@@ -1038,9 +1038,9 @@
 별표1,20070723-96-E-13-01,히알루론산나트륨,신풍제약(주),신풍제약주식회사,경기도 안산시 단원구 원시로 7,대한민국,2007-07-23,2026-01-08,2017,정상,,v1.2.1/2026,v1.2.1/2026
 별표1,20070723-96-E-14-02,히알루론산나트륨,신풍제약(주),신풍제약주식회사,경기도 안산시 단원구 원시로 7,대한민국,2007-07-23,2026-01-08,2017,정상,,v1.2.1/2026,v1.2.1/2026
 별표1,20070831-43-B-268-08,염산아세틸카르니틴,(주)삼화바이오팜,(주)삼화바이오팜,경기도 시흥시 협력로 150,대한민국,2007-08-31,,2022,정상,,v1.0.1/2022,v1.0.0/2021
-별표1,20070831-74-A-206-15,플루코나졸,성우화학(주),Apitoria Pharma Private Limited Unit-II,"Survey No. 10 & 13, IDA, Kazipally, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2007-08-31,2025-04-15,2024,정상,,v1.6.1/2025,v1.5.0/2024
-별표1,20070831-74-A-206-15(3),플루코나졸,성이바이오(주),Apitoria Pharma Private Limited Unit-II,"Survey No. 10 & 13, IDA, Kazipally, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2015-09-09,2025-09-04,2024,정상,,,
-별표1,20070831-74-A-206-15(4),플루코나졸,동광제약(주),Apitoria Pharma Private Limited Unit-II,"Survey No. 10 & 13, IDA, Kazipally, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2015-11-17,2026-04-06,2024,정상,,,
+별표1,20070831-74-A-206-15,플루코나졸,성우화학(주),Apitoria Pharma Private Limited Unit-II,"Survey No. 10 & 13, IDA, Kazipally, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2007-08-31,2025-04-15,2026,정상,,v1.6.2/2026,v1.5.0/2024
+별표1,20070831-74-A-206-15(3),플루코나졸,성이바이오(주),Apitoria Pharma Private Limited Unit-II,"Survey No. 10 & 13, IDA, Kazipally, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2015-09-09,2025-09-04,2026,정상,,,
+별표1,20070831-74-A-206-15(4),플루코나졸,동광제약(주),Apitoria Pharma Private Limited Unit-II,"Survey No. 10 & 13, IDA, Kazipally, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2015-11-17,2026-04-06,2026,정상,,,
 별표1,20070831-78-D-25-03,글리메피리드,이니스트에스티(주),이니스트에스티(주),충북 음성군 금왕읍 신내로 500,대한민국,2007-08-31,,2021,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20070831-78-D-57-05,글리메피리드,에스티팜주식회사,에스티팜주식회사,경기도 안산시 단원구 해안로 171,대한민국,2007-08-31,2026-02-23,2025,취하,2026-02-23,v1.0.1/2025,v1.0.0/2021
 별표1,20070831-78-D-59-04,글리메피리드,(주)한서켐,"[제2법 조품 제조소] Rini Life Science Pvt, Ltd. / (주)한서켐","[제2법 조품 제조소] R.R.Industrial Estate, Khasra No. 115/2/3, Bhawrasla, sanwer Road, Indore M.P., (Dist)-INDORE, Madhya Pradesh, India / 경기도 평택시 포승읍 포승공단로 41",인도 / 대한민국,2007-08-31,2019-10-29,2026,정상,,v1.0.4/2026,v1.0.0/2021
@@ -1080,11 +1080,11 @@
 기타,20071025-80-D-8-02(3),디클로페낙나트륨,화일약품(주),syn-tech chem & pharm Co.ltd,"No. 168 Kai Yuan Rd, Hsin Ying, Tainan City 73055",대만,2011-06-30,2024-05-03,2026,정상,,,
 기타,20071025-80-D-8-02(4),디클로페낙나트륨,화덕약품(주),SYN-TECH Chem& Pharm Co. Ltd,"No. 168 Kai Yaun Rd, Hsin Ying, Tainan City 73055",대만,2011-08-19,2013-05-30,2014,정상,,v1.0.0/2021,
 별표1,20071025-80-D-8-02(5),디클로페낙나트륨,화일약품(주),"Syn-Tech Chem. & Pharm. Co., Ltd.","No. 168 Kai Yuan rd. Hsin-Ying, Tainan city 73055, Taiwan",대만,2022-05-22,2025-03-18,2026,정상,,,
-별표1,20071025-88-D-17-02,페닐레프린염산염,화일약품(주),syn-tech chem & pharm Co.ltd,"No. 168 Kai Yuan Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2007-10-25,2015-08-19,2025,정상,,v1.0.2/2025,v1.0.0/2021
+별표1,20071025-88-D-17-02,페닐레프린염산염,화일약품(주),syn-tech chem & pharm Co.ltd,"No. 168 Kai Yuan Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2007-10-25,2015-08-19,2026,정상,,v1.0.3/2026,v1.0.0/2021
 별표1,20071025-88-D-17-02(1),페닐레프린염산염,아이엠씨디코리아주식회사,"Syn-Tech Chem&Pharm. Co., Ltd.","No. 168, Kai Yuan Rd., Hsin-Ying 730, Tainan, Taiwan",대만,2011-02-25,2015-10-19,2025,정상,,,
-별표1,20071025-88-D-17-02(2),페닐레프린염산염,대신무약(주),"Syn-Tech Chem & Pharm Co., Ltd.","No. 168 Kai Yuan Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2011-03-31,2015-11-02,2025,정상,,,
-별표1,20071025-88-D-17-02(3),페닐레프린염산염,화일약품(주),Syn-tech chem & pharm Co. Ltd,"No. 168, kai yuan Rd, hsin-ying Tainan City 73055, Taiwan",대만,2011-05-31,2014-09-29,2025,정상,,,
-기타,20071025-88-D-17-02(4),페닐레프린염산염,(주)우신라보타치,"Syn-Tech Chem.&Pharm. Co.,Ltd.","No. 168 Kai Yuan Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2011-07-15,2015-08-19,2025,정상,,,
+별표1,20071025-88-D-17-02(2),페닐레프린염산염,대신무약(주),"Syn-Tech Chem & Pharm Co., Ltd.","No. 168 Kai Yuan Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2011-03-31,2015-11-02,2026,정상,,,
+별표1,20071025-88-D-17-02(3),페닐레프린염산염,화일약품(주),Syn-tech chem & pharm Co. Ltd,"No. 168, kai yuan Rd, hsin-ying Tainan City 73055, Taiwan",대만,2011-05-31,2014-09-29,2026,정상,,,
+기타,20071025-88-D-17-02(4),페닐레프린염산염,(주)우신라보타치,"Syn-Tech Chem.&Pharm. Co.,Ltd.","No. 168 Kai Yuan Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2011-07-15,2015-08-19,2026,정상,,,
 기타,20071025-88-D-17-02(5),페닐레프린염산염,화덕약품(주),Syn-Tech Chem & Pharm Co.Ltd.,"No. 168 Kai Yaun Rd., Hsin-Ying, Tainan City 73055, Taiwan",대만,2011-08-19,2015-01-29,2016,정상,,v1.0.0/2021,
 별표1,20071025-94-E-50-02,피나스테리드,(주)마성엘에스,"Apitoria Pharma Private Limited, Unit-II","Survey No. : 10 & 13 Gaddapotharam(Village), IDA - Kazipally, Jinnaram (Mandal), Sangareddy District Telangana, India",인도,2007-10-25,2024-05-31,2026,정상,,v1.4.3/2026,v1.4.1/2024
 별표1,20071025-94-E-50-02(10),피나스테리드,에이스바이오팜주식회사,"Apitoria Pharma Private Limited, Unit-II","Survey No. : 10 & 13 Gaddapotharam(Village), IDA - Kazipally, Jinnaram (Mandal), Sangareddy District Telangana, India",인도,2019-10-10,2023-01-04,2024,정상,,,
@@ -1206,7 +1206,7 @@
 기타,20080228-81-D-61-03(2),메토카르바몰,화일약품(주),Chunghwa Chemical Synthesis & Biotech Co.Ltd,"No.1, Tung-Hsing St., Shu-Lin, New Taipei City 23850, Taiwan",대만,2011-09-01,2025-02-14,2021,취하,2025-02-14,v1.0.0/2021,
 별표1,20080228-81-D-61-03(3),메토카르바몰,㈜하이플,"Chunghwa Chemical Synthesis & Biotech CO., LTD.","No.1, Tung-Hsing St., Shu-Lin, New Taipei City 23850, Taiwan",대만,2011-08-05,2026-02-03,2021,취하,2026-02-03,,
 기타,20080228-81-D-61-03(4),메토카르바몰,화덕약품(주),"Chunghwa Chemical Synthesis & Biotech Co., Ltd.","No.1, Tung-Hsing St., Shu-Lin, New Taipei City 23850, Taiwan",대만,2011-08-26,,2014,정상,,,
-별표1,20080228-88-D-11-05,페닐레프린염산염,(주)국전,Malladi Drugs & Pharmaceuticals Limited,"Unit-3, 7B&7C, SIPCOT Industrial Complex, Ranipet-632 403, Ranipet District, Tamil Nadu, India",인도,2008-02-28,2023-02-01,2025,정상,,v1.4.3/2025,v1.4.1/2023
+별표1,20080228-88-D-11-05,페닐레프린염산염,(주)국전,Malladi Drugs & Pharmaceuticals Limited,"Unit-3, 7B&7C, SIPCOT Industrial Complex, Ranipet-632 403, Ranipet District, Tamil Nadu, India",인도,2008-02-28,2023-02-01,2026,정상,,v1.4.4/2026,v1.4.1/2023
 별표1,20080228-88-D-11-05(1),페닐레프린염산염,(주)케이알팜,Malladi Drug & Pharmaceuticals Ltd,"7B&7C, SIPCOT Industrial complex, Ranipet-632 403, Vellore District, India.",인도,2014-02-18,,2020,정상,,,
 별표1,20080228-92-E-44-02,푸마르산케토티펜,(주)삼오제약,Olon S.p.A,"Via Livelli 1, Frazione Mariano, 26852 Casaletto Lodigiano",이탈리아,2008-02-29,2025-04-17,2022,정상,,v1.1.1/2025,v1.0.0/2021
 기타,20080228-92-E-44-02(1),푸마르산케토티펜,유니메드제약(주),Olon S.p.A,"Via Livelli 1, Frazione Mariano, 26852 Casaletto Lodigiano",이탈리아,2011-10-07,2025-04-22,2012,정상,,,
@@ -1706,10 +1706,10 @@
 별표1,20101130-137-H-92-03,레보드로프로피진,(주)한서켐,(주)한서켐,경기도 평택시 포승읍 포승공단로 41,대한민국,2010-11-30,,2012,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20101130-29-B-301-25,심바스타틴,이성인터내쇼날(주),M/s Hetero Labs Limited,"Unit-I, Survey No.10, I.D.A. Gaddapotharam Village, Jinnaram Mandal Sangareddy District-502319, Telangana, INDIA.",인도,2010-11-30,2022-05-30,2026,정상,,v1.2.3/2026,v1.2.0/2022
 별표1,20101130-29-B-301-25(1),심바스타틴,성우화학(주),M/s Hetero Labs Limited,"Unit-I, Survey No.10, I.D.A. Gaddapotharam Village, Jinnaram Mandal Sangareddy District-502319, Telangana, INDIA",인도,2012-03-16,,2026,정상,,,
-별표1,20101130-30-A-237-16,아목시실린수화물,(주)펜믹스,"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2010-11-30,2026-02-03,2024,정상,,v1.1.2/2026,v1.0.0(r)/2026
-별표1,20101130-30-A-237-16(2),아목시실린수화물,성이바이오(주),"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2012-06-08,2025-04-14,2024,정상,,,
+별표1,20101130-30-A-237-16,아목시실린수화물,(주)펜믹스,"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2010-11-30,2026-02-03,2026,정상,,v1.1.3/2026,v1.0.0(r)/2026
+별표1,20101130-30-A-237-16(2),아목시실린수화물,성이바이오(주),"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2012-06-08,2025-04-14,2026,정상,,,
 별표1,20101130-30-A-237-16(6),아목시실린수화물,(주)보령,"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2012-12-21,2020-07-20,2024,정상,,,
-별표1,20101130-30-A-237-16(7),아목시실린수화물,(주)종근당,"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2014-11-06,2026-03-17,2024,정상,,,
+별표1,20101130-30-A-237-16(7),아목시실린수화물,(주)종근당,"Zhuhai United Laboratories Co., Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2014-11-06,2026-03-17,2026,정상,,,
 별표1,20101130-30-A-237-16(8),아목시실린수화물,이니스트팜(주),"Zhuhai United Laboratories Co.,Ltd.","No.2428, Anji Road, Sanzao Town, Jinwan District, Zhuhai, Guangdong, 519040, P.R. China",중국,2015-01-27,2015-11-10,2019,정상,,v1.0.0/2021,
 ,20101203-64-C-1558-5,토피소팜,한림제약(주),"Sanyokagaku Kenkyusho co., ltd",,일본,,,,정상,,,
 별표1,20101215-122-G-84-28,로사르탄칼륨,대신무약(주),Vasudha Pharma Chem Limited,"Unit-II, Plot No. 79, Jawaharlal Nehru Pharma City, Thanam (V), Parawada (M), Visakhapatnam- 531019, Andhra Pradesh, India",인도,2010-12-15,2022-11-10,2017,정상,,v1.2.0/2022,v1.0.0/2021
@@ -2180,16 +2180,16 @@
 별표1,20120608-60-B-323-24,카르베딜롤,(주)종근당,MOEHS CATALANA S.L.,"Poligono Rubi Sur, Cesar Martinell i Brunet n°12A, 08191, Rubi(Barcelona)",스페인,2012-06-08,2026-09-03,2021,정상,,v1.3.0/2026,v1.2.0/2025
 별표1,20120608-60-B-323-24(2),카르베딜롤,(주)우신라보타치,"Moehs Catalana, S.L.","Poligono Rubi Sur, Cesar Martinell i Brunet n°12A, 08191, Rubi(Barcelona), Spain",스페인,2019-11-07,2025-11-27,,정상,,,
 별표1,20120608-82-D-116-03,세프부페라존,(주)엔지켐생명과학,(주)엔지켐생명과학,충청북도 제천시 바이오밸리로 59,대한민국,2012-06-08,2018-11-26,2014,정상,,v1.0.0/2021,v1.0.0/2021
-별표1,20120615-113-F-67-18,클라불란산칼륨,(주)성진엑심,"SHANDONG NEW TIME PHARMACEUTICAL CO.,LTD","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2012-06-15,2026-11-17,2025,정상,,v1.5.3/2026,v1.2.1/2022
+별표1,20120615-113-F-67-18,클라불란산칼륨,(주)성진엑심,"SHANDONG NEW TIME PHARMACEUTICAL CO.,LTD","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2012-06-15,2026-11-17,2026,정상,,v1.5.4/2026,v1.2.1/2022
 별표1,20120615-113-F-67-18(1),클라불란산칼륨,한국유나이티드제약(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North outer Ring Road, Feixian County, Shandong Province, China",중국,2012-10-12,2018-06-25,2025,정상,,,
-별표1,20120615-113-F-67-18(2),클라불란산칼륨,(주)펜믹스,"Shandong New Time Pharmaceutical Co., LTD","No.1 North Outer Ring Road, Feixian County, Shandong Province",중국,2013-01-31,2026-11-26,2025,정상,,,
+별표1,20120615-113-F-67-18(2),클라불란산칼륨,(주)펜믹스,"Shandong New Time Pharmaceutical Co., LTD","No.1 North Outer Ring Road, Feixian County, Shandong Province",중국,2013-01-31,2026-11-26,2026,정상,,,
 별표1,20120615-113-F-67-18(3),클라불란산칼륨,(주)보령,"Shandong New Time Pharmaceutical Co., Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2014-04-10,2023-03-23,2025,정상,,,
-별표1,20120615-113-F-67-18(4),클라불란산칼륨,화일약품(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2017-10-25,2025-10-29,2025,정상,,,
-별표1,20120615-113-F-68-17,클라불란산칼륨,(주)성진엑심,"SHANDONG NEW TIME PHARMACEUTICAL CO.,LTD","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2012-06-15,2026-11-17,2025,정상,,v1.2.2/2026,v1.0.0/2021
+별표1,20120615-113-F-67-18(4),클라불란산칼륨,화일약품(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2017-10-25,2025-10-29,2026,정상,,,
+별표1,20120615-113-F-68-17,클라불란산칼륨,(주)성진엑심,"SHANDONG NEW TIME PHARMACEUTICAL CO.,LTD","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2012-06-15,2026-11-17,2026,정상,,v1.2.3/2026,v1.0.0/2021
 별표1,20120615-113-F-68-17(1),클라불란산칼륨,한국유나이티드제약(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North outer Ring Road, Feixian County, Shandong Province, China",중국,2012-10-12,2020-11-13,2025,정상,,,
-별표1,20120615-113-F-68-17(2),클라불란산칼륨,(주)펜믹스,"Shandong New Time Pharmaceutical Co., LTD","No.1 North Outer Ring Road, Feixian County, Shandong Province",중국,2013-01-31,2026-11-26,2025,정상,,,
+별표1,20120615-113-F-68-17(2),클라불란산칼륨,(주)펜믹스,"Shandong New Time Pharmaceutical Co., LTD","No.1 North Outer Ring Road, Feixian County, Shandong Province",중국,2013-01-31,2026-11-26,2026,정상,,,
 별표1,20120615-113-F-68-17(3),클라불란산칼륨,(주)보령,"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2017-07-27,2020-11-27,2025,정상,,,
-별표1,20120615-113-F-68-17(4),클라불란산칼륨,화일약품(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2017-10-25,2020-11-27,2025,정상,,,
+별표1,20120615-113-F-68-17(4),클라불란산칼륨,화일약품(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2017-10-25,2020-11-27,2026,정상,,,
 별표1,20120615-113-F-69-16,클라불란산칼륨,(주)성진엑심,"SHANDONG NEW TIME PHARMACEUTICAL CO.,LTD","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2012-06-15,2026-11-17,2026,정상,,v1.2.3/2026,v1.1.0/2026
 별표1,20120615-113-F-69-16(1),클라불란산칼륨,화일약품(주),"Shandong New Time Pharmaceutical Co.,Ltd.","No.1, North Outer Ring Road, Feixian County, Shandong Province, China",중국,2018-01-16,2025-10-10,2026,정상,,,
 별표1,20120615-31-C-285-17,아세클로페낙,(주)대웅제약,Richter Themis Medicare (I) Pvt. Ltd.,"Plot No.69/A-2, Gujarat Industrial Development Corporation, Vapi 396195 District Valsad, Gujarat, India",인도,2012-06-15,2026-03-06,,취하,2026-03-06,v1.0.0/2021,v1.0.0/2021
@@ -2232,7 +2232,7 @@
 별표1,20120803-161-I-28-02(11),트라마돌염산염,(주)산일약품,Wavelength Enterprises Ltd.,"Neot Hovav Eco-Industrial Park, POB 3593, Be'er Sheva 8413502, Israel",이스라엘,2018-02-09,,2025,정상,,,
 별표1,20120803-161-I-28-02(2),트라마돌염산염,(주)원풍약품상사,Wavelength Enterprises Ltd.,"Neot Hovav Eco-Industrial Park, POB 3593, Be'er Sheva 8413502, Israel",이스라엘,2012-11-02,2024-04-05,2025,정상,,,
 별표1,20120803-161-I-28-02(5),트라마돌염산염,화일약품(주),Wavelength Enterprises Ltd.,Neot Hovav Eco-Industrial Park P.O.Box 3593 8413502 Beer Sheva Israel,이스라엘,2012-11-07,2025-02-12,2025,정상,,,
-별표1,20120803-161-I-28-02(6),트라마돌염산염,아이엠씨디코리아주식회사,Wavelength Enterprises Ltd.,"Neot Hovav Eco-Industrial Park, POB 3593, Be'er Sheva 8413502, Israel",이스라엘,2012-11-22,2024-07-23,2025,정상,,,
+별표1,20120803-161-I-28-02(6),트라마돌염산염,아이엠씨디코리아주식회사,Wavelength Enterprises Ltd.,"Neot Hovav Eco-Industrial Park, POB 3593, Be'er Sheva 8413502, Israel",이스라엘,2012-11-22,2026-12-10,2025,취하,2026-12-10,,
 별표1,20120803-161-I-28-02(9),트라마돌염산염,(주)팜이스트,Wavelength Enterprises Ltd.,"Neot Hovav Eco-Industrial Park, POB 3593, Be'er Sheva 8413502, Israel",이스라엘,2017-04-17,2024-01-03,,정상,,,
 별표1,20120806-102-F-70-15,레보플록사신,(주)성진엑심,Uquifa Mexico S.A. de C.V.,"Calle 37 Este No 126, CIVAC, Jiutepec, Morelos CP 62578 Mexico",멕시코,2012-08-06,2017-12-08,2019,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20120806-133-H-212-22,이르베사르탄,(주)삼오제약,Teva API India Pvt. Ltd,"Plot Nos, A-2, A-2/1, A-2/2, UPSIDC Industrial Area, Bijnor Road, Distt. J.P. Nagar Gajraula-244 235(Uttar Pradesh), India",인도,2012-08-06,2020-10-05,2022,정상,,v1.0.1/2022,v1.0.0/2021
@@ -2251,7 +2251,7 @@
 별표1,20120816-172-I-120-06(1),쿠에티아핀푸마르산염,(주)한솔파마,Hetero Labs Limited.,"Sy.No.10, I.D.A., Gaddapotharam Village, Jinnaram Mandal, Medak District, Telangana, INDIA",인도,2014-10-22,,2021,정상,,,
 별표1,20120816-172-I-120-06(2),쿠에티아핀푸마르산염,주식회사파마원,Hetero Labs Limited,"Sy.No.10, I.D.A., Gaddapotharam Village, Jinnaram Mandal, Medak District, Telangana, INDIA",인도,2021-07-05,,,정상,,,
 별표1,20120822-158-I-111-09,도네페질염산염,(주)경보제약,(주)경보제약 / Apitoria Pharma Private Limited Unit-I,"충청남도 아산시 실옥로 174 (조 도네페질염산염 제조소 : Aurobindo Pharma Ltd., Unit-Ⅰ, Survey No.388 & 389 Borpatla village, Hatnoora Mandal Medak Dist., Andhra Pradesh, INDIA) / Unit-I, Sy.No. 379, 385, 386, 388 - 396, Borpatla Village, Hatnoora Mandal, Sangareddy District, Telangana, 502 296 INDIA",대한민국 / 인도,2012-08-22,2026-04-13,2021,정상,,v1.2.0/2026,v1.2.0/2025
-별표1,20120822-168-I-60-02,콜린알포세레이트,(주)한서켐,(주)에이치에스바이오 / (주)한서켐,충청북도 진천군 덕산면 신척산단4로 57 (주)에이치에스바이오 / 경기도 평택시 포승읍 포승공단로 41,대한민국,2012-08-22,2019-02-22,2025,정상,,v1.0.3/2025,v1.0.0/2021
+별표1,20120822-168-I-60-02,콜린알포세레이트,(주)한서켐,(주)에이치에스바이오 / (주)한서켐,충청북도 진천군 덕산면 신척산단4로 57 (주)에이치에스바이오 / 경기도 평택시 포승읍 포승공단로 41,대한민국,2012-08-22,2019-02-22,2026,정상,,v1.0.4/2026,v1.0.0/2021
 별표1,20120822-169-I-77-01,테프레논,한국에자이(주),"Kashima Plant, Eisai Co., Ltd.","22 Sunayama, Kamisu-shi, Ibaraki-ken 314-0255",일본,2012-08-22,2021-02-01,2018,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20120822-169-I-77-01(1),테프레논,부광약품(주),"Kashima Plant, Eisai Co., Ltd.","22 Sunayama, Kamisu-shi, Ibaraki-ken 314-0255",일본,2016-06-09,2021-02-01,2024,정상,,v1.0.0/2021,
 별표1,20120822-182-I-76-02,라모세트론염산염,한국아스텔라스제약(주),Astellas Pharma Inc. Takahagi Technology Center,"160-2, Akahama, Takahagi-shi, Ibaraki 318-0001",일본,2012-08-22,2024-06-28,2022,취하,2024-06-28,v1.1.1/2022,v1.0.0/2021
@@ -2367,7 +2367,7 @@
 별표1,20121102-197-I-103-05,옥살리플라틴,(주)상진상사,Fresenius Kabi Oncology Ltd.,"D-35, Industrial Area Kalyani, Nadia, West Bengal - 741 235, India",인도,2012-11-02,2025-05-19,,취하,2025-05-19,v1.0.0/2021,v1.0.0/2021
 별표1,20121107-10-C-300-17,리스페리돈,(주)상진상사,Jubilant Generics Limited,"Plot No. 18, 56, 57 & 58, KIADB Industrial area, Nanjangud - 571 302, Mysore District, Karnataka State, India",인도,2012-11-07,2026-04-23,2021,취하,2026-04-23,v1.0.0/2021,v1.0.0/2021
 별표1,20121107-10-C-300-17(A),리스페리돈,파마사이언스코리아(주),Jubilant Pharmova Limited,"Plot. No. 18, 56, 57 & 58, KIADB Industrial area, Nanjangud-571 302, Mysore, Karnataka State, India",인도,2014-07-25,2026-10-30,2022,정상,,v1.1.0/2026,v1.1.0/2026
-별표1,20121108-132-H-226-19,아토르바스타틴칼슘,명문바이오(주),명문바이오(주),경기도 화성시 향남읍 제약공단2길 28 (10동 외),대한민국,2012-11-08,2018-09-05,2022,정상,,v1.0.1/2022,v1.0.0/2021
+별표1,20121108-132-H-226-19,아토르바스타틴칼슘삼수화물,명문바이오(주),명문바이오(주),경기도 화성시 향남읍 제약공단2길 28 (10동 외),대한민국,2012-11-08,2026-12-09,2022,정상,,v1.1.1/2026,v1.0.0/2021
 별표1,20121108-197-I-84-06,옥살리플라틴,(주)성진엑심,Heraeus Precious Metals GmbH & Co. KG,"Heraeusstraße 12-14. 63450 Hanau, Germany",독일,2012-11-08,2026-03-20,2025,정상,,v1.4.2/2026,v1.3.0/2024
 별표1,20121108-197-I-84-06(1),옥살리플라틴,(주)유한양행,Heraeus Precious Metals GmbH & Co. KG,"Heraeusstraße 12-14 63450 Hanau, Germany",독일,2012-11-30,2026-04-23,2025,정상,,,
 별표1,20121108-197-I-84-06(3),옥살리플라틴,(주)보령,Heraeus Precious Metals GmbH & Co. KG,"Heraeusstrße 12-14 63450 Hanau, Germany",독일,2012-12-21,2023-11-13,2025,정상,,,
@@ -2565,7 +2565,7 @@
 별표1,20130123-191-I-119-05(2),아지트로마이신,화일약품(주),"Zhejiang Guobang Pharmaceutical Co., Ltd.","No. 6, Weiwu Road, Hangzhou Gulf Shangyu Industrial Zone, Zhejiang, China",중국,2015-08-13,2022-01-10,2024,정상,,,
 별표1,20130123-191-I-119-05(3),아지트로마이신,코오롱제약(주),"Zhejiang Guobang Pharmaceutical Co., Ltd.","No. 6, Wei wu Road, Hangzhou Gulf Shangyu Economic and Technological Development Zone, Zhejiang, China",중국,2015-07-14,2023-09-01,2025,정상,,,
 별표1,20130123-191-I-119-05(5),아지트로마이신,에이징생명과학(주),"Zhejiang Guobang Pharmaceutical Co., Ltd.","No.6, Weiwu Road, Hangzhou Gulf Shangyu Industrial Zone, Zhejiang, P.R. China",중국,2019-05-22,2020-02-25,2025,정상,,,
-별표1,20130123-191-I-119-05(6),아지트로마이신,경동제약(주),"Zhejiang Guobang Pharmaceutical Co., Ltd.","No.6, Weiwu Road, Hangzhou Gulf Shangyu Industrial Zone, Zhejiang, China",중국,2019-08-02,,2024,정상,,,
+별표1,20130123-191-I-119-05(6),아지트로마이신,경동제약(주),"Zhejiang Guobang Pharmaceutical Co., Ltd.","No.6, Weiwu Road, Hangzhou Gulf Shangyu Industrial Zone, Zhejiang, China",중국,2019-08-02,,2026,정상,,,
 별표1,20130123-191-I-119-05(7),아지트로마이신,(주)파마피아,"Zhejiang Guobang Pharmaceutical Co., Ltd.","No.6, Weiwu Road, Hangzhou Gulf Shangyu Economic and Technological Development Zone, Zhejiang, China",중국,2025-12-16,,,정상,,,
 별표1,20130123-62-A-268-19,클래리트로마이신,(주)상진상사,"Zhejiang Guobang Pharmaceutical Co., Ltd.","No. 6, Weiwu Road, Hangzhou Gulf Shangyu Economic and Technological Development Zone, Zhejiang, China",중국,2013-01-23,2026-08-13,2025,정상,,v1.3.2/2026,v1.1.0/2023
 별표1,20130123-62-A-268-19(11),클래리트로마이신,리더스바이오(주),"Zhejiang Guobang Pharmaceutical Co., Ltd","No. 6, Weiwu Road, Hangzhou Gulf Shangyu Economic and Technological Development Zone, Zhejiang, China",중국,2017-02-14,2020-07-21,2021,정상,,v1.0.0/2021,
@@ -3534,7 +3534,7 @@
 별표1,20160627-127-H-314-24,에스오메프라졸,(주)한서켐,"(주)한서켐 / [조 에스오메프라졸나트륨 제조소]Shouguang Fukang Pharmaceutical Co.,Ltd.","경기도 평택시 포승읍 포승공단로 41 / North-East of Dongwaihuan Road, Dongcheng Industrial Area, Shouguang City, Shangdong Province, China",대한민국 / 중국,2016-06-27,,2019,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20160627-8-C-356-18,록소프로펜나트륨수화물,영진약품(주),"영진약품(주) / Dijia Pharmaceutical Group Co., Ltd. / Anlon Healthcare Pvt. Ltd.","전북특별자치도 완주군 봉동읍 완주산단5로 21 / No. 268 Tianrun Road, Wendeng Economic Development Zone, Weihai, Shandong, 264400, China / Survey No. 36/2 P2, Near Bharudi Toll Plaza, Gondal Road, N.H.-27, Pipaliya (Sadak)-360311, Tal.: Gondal, Dist.: Rajkot, Gujarat (India)",대한민국 / 중국 / 인도,2016-06-27,2024-03-04,2024,정상,,v1.5.2/2024,v1.5.0/2024
 별표1,20160713-168-I-503-15,콜린알포세레이트,(주)엔지켐생명과학,"(주)엔지켐생명과학 / [조품 제조소]Chongqing Kangle Pharmaceutical Co.,Ltd.","충청북도 제천시 바이오밸리로 59 / No.4, HuaZhong Road, Chongqing(Changshou) Chemical Industrial Park, Chongqing, China",대한민국 / 중국,2016-07-13,,2018,정상,,v1.0.0/2021,v1.0.0/2021
-별표1,20160713-170-I-472-16,토피라메이트,에이스바이오팜주식회사,"Nifty Labs Pvt., Ltd.","Plot No. 50-A, B, G & H, 64-A, B, C & D, 65-A, B, C & D, 66-A & B, 67-A & B, I.D.A., Kondapally, Ibrahimpatnam(M), NTR Dist, Andhra Pradesh - 521 228, India",인도,2016-07-13,2025-06-17,2024,정상,,v1.3.2/2025,v1.2.0/2024
+별표1,20160713-170-I-472-16,토피라메이트,에이스바이오팜주식회사,Nifty Labs Private Limited,"Plot No. 50-A,B,G&H, 64-A,B,C&D, 65-A,B,C&D, 66-A&B, 67-A&B, IDA Kondapally, Ibrahimpatnam, Mandal, NTR District-521228, Andhra Pradesh, India",인도,2016-07-13,2025-06-17,2026,정상,,v1.3.3/2026,v1.2.0/2024
 별표1,20160713-170-I-472-16(1),토피라메이트,에이스바이오팜주식회사,"Nifty Labs Pvt.,Ltd.","Plot No. 50-A, B, G & H, 64-A, B, C & D, 65-A, B, C & D, 66-A & B, 67-A & B, I.D.A., Kondapally, Ibrahimpatnam(M), Krishna District, Andhra Pradesh - 521 228, India",인도,2017-09-05,2023-12-13,2021,취하,2023-12-13,,
 별표1,20160713-170-I-472-16(2),토피라메이트,(주)이큐바이오,"Nifty Labs Pvt., Ltd.","Plot No. 50-A, B, G & H, 64-A, B, C & D, 65-A, B, C & D, 66-A & B, 67-A & B, I.D.A., Kondapally, Ibrahimpatnam(M), NTR Dist, Andhra Pradesh - 521 228, India",인도,2026-04-15,,,정상,,,
 별표1,20160720-133-H-302-27,이르베사르탄,(주)사이넥스,EUROAPI Hungary Ltd.,"To utca 1-5, Budapest, 1045, Hungary",헝가리,2016-07-20,2025-08-25,2022,정상,,v1.1.2/2025,v1.0.0/2021
@@ -3813,7 +3813,7 @@
 별표1,20180208-132-H-334-43,아토르바스타틴칼슘,(주)한서켐,(주)한서켐,경기도 평택시 포승읍 포승공단로 41,대한민국,2018-02-08,,2022,정상,,v1.0.1/2022,v1.0.0/2021
 별표1,20180208-199-I-561-04,폴리데옥시리보뉴클레오티드나트륨,(주)휴메딕스,(주)휴메딕스,충청북도 제천시 바이오밸리2로 17,대한민국,2018-02-08,2026-03-27,2022,정상,,v1.8.1/2026,v1.8.1/2026
 별표1,20180208-209-J-153,팜시클로버,(주)에스지바이오켐,"Shanghai Pharma Group Changzhou Kony Parmaceutical Co., Ltd.","No. 35-1, Yixi Road, Daixi, Luoyang Town, Wujin District Changzhou, Jiangsu 213105, China(CHN)",중국,2018-02-08,2026-04-15,2025,정상,,v1.3.1/2026,v1.2.0/2024
-별표1,20180208-209-J-153(1),팜시클로버,에이징생명과학(주),"Shanghai Pharma Group Changzhou Kony Parmaceutical Co., Ltd.","No. 35-1, Yixi Road, Daixi, Luoyang Town, Wujin District Changzhou, Jiangsu 213105, China",중국,2018-03-26,2020-11-15,2022,정상,,v1.0.0/2021,
+별표1,20180208-209-J-153(1),팜시클로버,에이징생명과학(주),"Shanghai Pharma Group Changzhou Kony Parmaceutical Co., Ltd.","No. 35-1, Yixi Road, Daixi, Luoyang Town, Wujin District Changzhou, Jiangsu 213105, China",중국,2018-03-26,2026-12-10,2022,취하,2026-12-10,v1.0.0/2021,
 별표1,20180208-209-J-153(2),팜시클로버,에이스바이오팜주식회사,"Shanghai Pharma Group Changzhou Kony Parmaceutical Co., Ltd.","No. 35-1, Yixi Road, Daixi, Luoyang Town, Wujin District Changzhou, Jiangsu 213105, China(CHN)",중국,2018-04-06,2026-06-22,2025,정상,,,
 별표1,20180208-209-J-153(3),팜시클로버,(주)파마피아,"Shanghai Pharma Group Changzhou Kony Parmaceutical Co., Ltd.","No. 35-1, Yixi Road, Daixi, Luoyang Town, Wujin District Changzhou, Jiangsu 213105, China",중국,2018-04-25,2026-05-22,2025,정상,,,
 별표1,20180208-209-J-153(4),팜시클로버,주식회사코샤바이오,"Changzhou Kony Pharmaceutical Co.,Ltd.","Daixi Street, Luoyang Town, Wujin District, Changzhou, Jiangsu China",중국,2019-01-24,,,정상,,,
@@ -3954,9 +3954,9 @@
 별표1,20180706-209-J-112(7),텔미사르탄,엠피크코리아(주),"Jiangsu Zhongbang Pharmaceutical Co., Ltd.","36, Shuanggao Road, Gaochun Development Zone, Nanjing, China",중국,2020-02-21,2024-09-09,2025,정상,,,
 별표1,20180706-209-J-112(8),텔미사르탄,삼일제약(주),"Jiangsu Zhongbang Pharmaceutical Co., Ltd.","36, Shuanggao Road, Gaochun Development Zone, Nanjing, China",중국,2020-05-14,,2024,정상,,,
 별표1,20180706-209-J-112(9),텔미사르탄,(주)오트란팜코리아,"Jiangsu Zhongbang Pharmaceutical Co., Ltd.","36, Shuanggao Road, Gaochun Development Zone, Nanjing, China",중국,2021-03-08,2024-10-07,2025,정상,,,
-별표1,20180706-209-J-239,메틸프레드니솔론,에이스바이오팜주식회사,"Tianjin Tianyao Pharmaceuticals Co., Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin. China.",중국,2018-07-06,2024-06-12,2021,정상,,v1.6.0/2023,v1.6.0/2024
-별표1,20180706-209-J-239(1),메틸프레드니솔론,제이더블유신약(주),"Tianjin Tianyao Pharmaceuticals Co.,Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin. China.",중국,2019-06-27,2020-09-18,2024,정상,,v1.0.0/2021,
-별표1,20180706-209-J-239(2),메틸프레드니솔론,구주제약(주),"Tianjin Tianyao Pharmaceuticals Co., Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin. China.",중국,2019-08-02,2024-07-26,,정상,,v1.0.0/2021,
+별표1,20180706-209-J-239,메틸프레드니솔론,에이스바이오팜주식회사,"Tianjin Tianyao Pharmaceuticals Co., Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin. China.",중국,2018-07-06,2024-06-12,2026,정상,,v1.6.1/2026,v1.6.0/2024
+별표1,20180706-209-J-239(1),메틸프레드니솔론,제이더블유신약(주),"Tianjin Tianyao Pharmaceuticals Co.,Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin. China.",중국,2019-06-27,2020-09-18,2026,정상,,,
+별표1,20180706-209-J-239(2),메틸프레드니솔론,구주제약(주),"Tianjin Tianyao Pharmaceuticals Co., Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin. China.",중국,2019-08-02,2024-07-26,2026,정상,,,
 별표1,20180706-209-J-239(3),메틸프레드니솔론,화일약품(주),"Tianjin Tianyao Pharmaceuticals Co., Ltd","No.19 Xinye 9th Street, west Area of Tianjin Economic-Technological Development Area, Tianjin, China.",중국,2021-12-17,2024-02-02,,정상,,,
 별표1,20180706-210-J-240,이오프로마이드,바이엘코리아(주),Bayer AG,Ernst-Schering-Straße 14 59192 Bergkamen Germany,독일,2018-07-06,2022-05-16,2024,정상,,v1.1.1/2024,v1.1.0/2026
 별표1,20180712-209-J-72,이소트레티노인,(주)엘텍파마켐,"Shanghai New Hualian Pharmaceutical Co.,Ltd","No.217, Minle Road, Development Zone, Haiwan Town, Fengxian District, Shanghai, China",중국,2018-07-12,,2026,정상,,v1.0.3/2026,v1.0.0/2021
@@ -4003,9 +4003,9 @@
 별표1,20180814-86-D-146-22,젬시타빈염산염,성우화학(주),Hetero Labs LIMITED,"Survey No.10, I.D.A, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2018-08-14,2023-11-20,2024,정상,,v1.2.1/2024,v1.0.0/2021
 별표1,20180814-86-D-146-22(1),젬시타빈염산염,한국유나이티드제약(주),Hetero Labs Limited,"Survey No.10, I.D.A, Gaddapotharam Village, Jinnaram Mandal, Sangareddy District, Telangana State, India",인도,2020-06-16,2022-06-10,,정상,,,
 별표1의2,20180816-18-K-36-06,밀크시슬건조엑스,부광약품(주),"EUROMED, S.A","Pol. Can Magarola Carrer del Rec de Dalt, 21-23 08100 Mollet del Valles",스페인,2018-08-16,,2025,정상,,v1.0.2/2025,v1.0.0/2021
-별표1,20180816-211-J-254,카르비도파수화물,에이징생명과학(주),Divi's Laboratories Limited,"Chippada Village Annavaram Post Bheemunipatnam Mandal Visakhapatnam District - 531 162 Andhra Pradesh, India",인도,2018-08-16,2026-07-30,2025,정상,,v1.3.1/2026,v1.2.0/2025
-별표1,20180816-211-J-254(1),카르비도파수화물,파마라인(주),Divi's Laboratories Limited,"Chippada Village Annavaram Post Bheemunipatnam Mandal Visakhapatnam District - 531 162 Andhra Pradesh, India",인도,2020-03-09,2025-03-07,2025,정상,,,
-별표1,20180816-211-J-254(2),카르비도파수화물,(주)국전,Divi's Laboratories Limited,"Chippada Village Annavaram Post Bheemunipatnam Mandal Visakhapatnam District - 531 162 Andhra Pradesh, India",인도,2020-03-12,2025-04-22,2025,정상,,,
+별표1,20180816-211-J-254,카르비도파수화물,에이징생명과학(주),Divi's Laboratories Limited,"Chippada Village Annavaram Post Bheemunipatnam Mandal Visakhapatnam District - 531 162 Andhra Pradesh, India",인도,2018-08-16,2026-07-30,2026,정상,,v1.3.2/2026,v1.2.0/2025
+별표1,20180816-211-J-254(1),카르비도파수화물,파마라인(주),Divi's Laboratories Limited,"Chippada Village Annavaram Post Bheemunipatnam Mandal Visakhapatnam District - 531 162 Andhra Pradesh, India",인도,2020-03-09,2025-03-07,2026,정상,,,
+별표1,20180816-211-J-254(2),카르비도파수화물,(주)국전,Divi's Laboratories Limited,"Chippada Village Annavaram Post Bheemunipatnam Mandal Visakhapatnam District - 531 162 Andhra Pradesh, India",인도,2020-03-12,2025-04-22,2026,정상,,,
 별표1,20180816-89-E-100-07,오플록사신,주식회사반센,"Zhejiang East-Asia Pharmaceutical Co., Ltd","Coastal Industrial City, Pubagang town,Sanmen county, Zhejiang, China",중국,2018-08-16,2022-12-22,2026,정상,,v1.2.2/2026,v1.2.0/2022
 별표1,20180816-89-E-100-07(1),오플록사신,성우화학(주),"Zhejiang East-Asia Pharmaceutical Co., Ltd","Coastal Industrial City, Pubagang town,Sanmen county, Zhejiang, China",중국,2018-09-13,2023-03-23,2026,정상,,,
 별표1,20180816-89-E-100-07(10),오플록사신,구주제약(주),"Zhejiang East-Asia Pharmaceutical Co., Ltd","Coastal Industrial City, Pubagang town,Sanmen county, Zhejiang, China",중국,2019-12-16,2020-05-15,2026,정상,,,
@@ -4049,7 +4049,7 @@
 별표1,20180903-209-J-8(2),세프프로질수화물,영진약품(주),"Qilu Antibiotics Pharmaceutical Co., Ltd","No.849 Dongjia Town, Licheng District, Jinan, Shandong Province, China",중국,2019-06-24,2026-01-23,,정상,,,
 별표1,20180903-209-J-8(3),세프프로질수화물,(주)경보제약,"Qilu Antibiotics Pharmaceutical Co., Ltd.","No.849 Dongjia Town, Licheng District, Jinan, Shandong Province, China",중국,2022-03-17,,,정상,,,
 별표1,20180903-209-J-8(4),세프프로질수화물,위더스제약(주),"Qilu Antibiotics Pharmaceutical Co., Ltd.","No.849 Dongjia Town, Licheng District, Jinan, Shandong Province, China",중국,2025-08-25,2026-03-09,,정상,,,
-별표1,20180905-209-J-198,데스모프레신아세트산염,에이치엘비펩(주),에이치엘비펩(주),전남광주통합특별시 장성군 남면 나노산단로 123 전남광주통합특별시 나노바이오센터 내 시험생산2동 (3층건물),대한민국,2018-09-05,2026-07-24,,정상,,v1.1.0/2025,v1.1.0/2026
+별표1,20180905-209-J-198,데스모프레신아세트산염,에이치엘비펩(주),에이치엘비펩(주),전남광주통합특별시 장성군 남면 나노산단로 123 전남광주통합특별시 나노바이오센터 내 시험생산2동 (3층건물),대한민국,2018-09-05,2026-07-24,2026,정상,,v1.1.1/2026,v1.1.0/2026
 별표1,20180907-209-J-55,메틸페니데이트염산염,에이징생명과학(주),"SCI Pharmtech, Inc","No.61, Ln.309, Haihu N. Rd., Luzhu Dist. Taoyuan City 33856, Taiwan",대만,2018-09-07,2023-02-22,2024,정상,,v1.1.1/2024,v1.0.0/2021
 별표1의2,20180911-13-K-41-02,현호색·견우자(5:1) 50% 에탄올 연조엑스(9.5~11.5→1),주식회사현대바이오랜드,주식회사현대바이오랜드,충청북도 청주시 흥덕구 오송읍 오송생명2로 22,대한민국,2018-09-11,2021-09-03,2026,정상,,v1.1.2/2026,v1.1.0/2022
 별표1,20180912-182-I-572-07,라모세트론염산염,(주)폴라리스에이아이파마,(주)폴라리스에이아이파마,경기도 화성시 만세구 향남읍 발안공단로 25,대한민국,2018-09-12,2026-06-24,2025,정상,,v1.2.2/2026,v1.1.0/2023
@@ -4308,7 +4308,7 @@
 별표1,20190423-209-J-340(7),이부프로펜,(주)진영약품,"Hubei Granules-Biocause Pharmaceutical Co., Ltd.","No.122, Yangwan Road, Jingmen, Hubei Province, China",중국,2020-01-20,,,정상,,,
 별표1,20190423-209-J-340(8),이부프로펜,(주)휴온스,"Hubei Biocause Heilen Pharmaceutical Co., Ltd. (Hubei Granules-Biocause Pharmaceutical Co., Ltd. 합병됨)","122 Yangwan Road, Jingmen City, Hubei Province, 448000, PR China",중국,2020-03-05,2025-12-24,2021,취하,2025-12-24,,
 별표1,20190423-209-J-340(9),이부프로펜,대신무약(주),"Hubei Biocause Heilen Pharmaceutical Co., Ltd.","122 Yangwan Road, Jingmen City, Hubei Province, 448000, PR China",중국,2024-05-30,2025-10-29,,정상,,,
-별표1,20190423-209-J-340(A),이부프로펜,(주)국전,"Hubei Biocause Heilen Pharmaceutical Co., Ltd","122 Yangwan Road, Jingmen City, Hubei Province, 448000, PR China",중국,2019-08-02,2026-04-14,2024,정상,,v1.4.2/2026,v1.4.2/2026
+별표1,20190423-209-J-340(A),이부프로펜,(주)국전,"Hubei Biocause Heilen Pharmaceutical Co., Ltd","122 Yangwan Road, Jingmen City, Hubei Province, 448000, PR China",중국,2019-08-02,2026-04-14,2026,정상,,v1.4.3/2026,v1.4.2/2026
 별표1,20190426-209-J-170,몬테루카스트나트륨,에이징생명과학(주),Laurus Labs Limited,"Plot No. 21, Jawaharlal Nehru Pharma City, Parawada, Anakapalli-531 021, Andhra Pradesh, India.",인도,2019-04-26,2026-09-01,2022,정상,,v1.4.1/2026,v1.2.0/2024
 별표1,20190426-209-J-170(1),몬테루카스트나트륨,(주)한영팜,Laurus Labs Limited,"Plot No. 21, Jawaharlal Nehru Pharma City, Parawada, Anakapalli-531 021, Andhra Pradesh, India.",인도,2022-07-06,2025-03-26,,정상,,,
 별표1,20190430-210-J-342,도타,동국생명과학(주),동국생명과학(주),강원특별자치도 원주시 태장공단길 54-1,대한민국,2019-04-30,2023-08-01,,정상,,v1.0.0/2021,v1.0.0/2021
@@ -4326,7 +4326,7 @@
 별표1의2,20190527-6-K-47-01,달맞이꽃종자유,에스엠우일(주),"Shaanxi Jiahe Pharmaceutical Co., Ltd","No.45, Hongguang Road, Heping Industrial Park, Fengdong New Town, XiXian New Area, Shaanxi Province",중국,2019-05-27,2025-06-18,,정상,,v1.0.0/2021,v1.0.0/2021
 별표1,20190529-56-A-356-19,이트라코나졸,(주)에스지바이오켐,Lee Pharma Limited / [출발물질 '이트라코나졸' 제조소] Lee Pharma Limited,"Plot No. V, Phase-II, VSEZ, Duvvada, Sabbavaram (M), Visakhapatnam District, Andhra Pradesh, India. / [출발물질 '이트라코나졸' 제조소] Survey No. 10/G-1, Gaddapotharam Village Jinnaram Mandal, Sangareddy District Telangana State, 502319, India",인도,2019-05-29,,2025,정상,,v1.0.1/2025,v1.0.0/2021
 별표1,20190529-56-A-356-19(1),이트라코나졸,(주)팜이스트,Lee Pharma Limited,"Plot No. V, Phase-II, VSEZ, Duvvada, Sabbavaram (M), Visakhapatnam District, Andhra Pradesh, India. / Survey No. 10/G-1, Gaddapotharam Village Jinnaram Mandal, Sangareddy District Telangana State, 502319, India",인도,2021-06-17,,,정상,,,
-별표1,20190530-170-I-277-19,토피라메이트,알보젠코리아(주),"ScinoPharm Taiwan, Ltd.","No.1 Nan-Ke 8th Road Shan-Hua, Tainan 741014 Taiwan",대만,2019-05-30,2023-09-11,2025,정상,,v1.1.2/2025,v1.0.0/2021
+별표1,20190530-170-I-277-19,토피라메이트,알보젠코리아(주),"ScinoPharm Taiwan, Ltd.","No.1 Nan-Ke 8th Road Shan-Hua, Tainan 741014 Taiwan",대만,2019-05-30,2023-09-11,2026,정상,,v1.1.3/2026,v1.0.0/2021
 별표1,20190530-209-J-359,날트렉손염산염,(주)삼오제약,Sanofi Winthrop Industrie,"Route d'Avignon 30390 Aramon, France",프랑스,2019-05-30,2025-04-14,2026,정상,,v1.2.3/2026,v1.0.0/2021
 별표1,20190605-209-J-229,파록세틴염산염수화물,리후헬스케어(주),"Zhejiang Huahai Pharmaceutical Co., Ltd.","Xunqiao, Linhai, Zhejiang, China",중국,2019-06-05,,2026,정상,,v1.0.3/2026,v1.0.0/2021
 별표1,20190607-209-J-362,나라트립탄염산염,(주)신포팜,USV PRIVATE LIMITED,"B-1/8, MIDC, Lote, Parshuram, Industrial, Area, Taluka, Khed, Ratnagiri, 415722 Maharashtra State, India",인도,2019-06-07,,,정상,,v1.0.0/2021,v1.0.0/2021
@@ -4386,7 +4386,7 @@
 별표1,20190812-209-J-405(9),세레콕시브,리더스바이오(주),"Jiangxi Synergy Pharmaceutical Co.,Ltd","Jiangxi Fengxin Industrial Park, Fengxin 330700 Jiangxi Province, China",중국,2023-06-29,2024-12-24,,정상,,,
 별표1,20190812-209-J-406,모르핀황산염수화물,삼응산업(주),Macfarlan Smith Limited,"10 Wheatfield Road, Edinburgh, EH11 2QA, Scotland, United Kingdom",영국,2019-08-12,,2026,정상,,v1.0.1/2026,v1.0.0/2021
 별표1,20190812-209-J-406(1),모르핀황산염수화물,노사케미컬(주),Macfarlan Smith Limited,"10 Wheatfield Road, Edinburgh, EH11 2QA, Scotland, United Kingdom",영국,2020-05-20,,,정상,,,
-별표1,20190812-209-J-406(2),모르핀황산염수화물,백수의약(주),Macfarlan Smith Limited,"10 Wheatfield Road, Edinburgh, EH11 2QA, United Kingdom",영국,2021-07-13,,,정상,,,
+별표1,20190812-209-J-406(2),모르핀황산염수화물,백수의약(주),Macfarlan Smith Limited,"10 Wheatfield Road, Edinburgh, EH11 2QA, United Kingdom",영국,2021-07-13,,2026,정상,,,
 별표1,20190813-210-J-356,타우로리딘,주식회사빅팜스,Abhilasha Pharma Pvt. Ltd,"Plot No. 1408/1409, GIDC, City : Ankleshwar-393 002, Dist : Bharuch, Gujarat State, India",인도,2019-08-13,2022-04-20,2024,정상,,v1.1.2/2024,v1.0.0/2021
 별표1,20190813-210-J-356(2),타우로리딘,(주)큐이상사,Abhilasha Pharma Pvt. Ltd,"Plot No. 1408/1409, GIDC, City : Ankleshwar-393 002, Dist : Bharuch, Gujarat State, India",인도,2021-06-16,,,정상,,,
 별표1,20190813-210-J-356(3),타우로리딘,리더스바이오(주),Abhilasha Pharma Pvt. Ltd,"Plot No. 1408/1409, GIDC, City : Ankleshwar-393 002, Dist : Bharuch, Gujarat State, India",인도,2022-01-12,,2022,정상,,,
@@ -4556,7 +4556,7 @@
 별표1,20200121-135-H-371-47,발사르탄,엠에프씨주식회사,엠에프씨주식회사,경기도 화성시 마도면 청원산단7길 35,대한민국,2020-01-21,2020-11-05,2025,정상,,v1.1.1/2025,v1.1.0/2021
 별표1,20200121-32-C-386-24,아세트아미노펜,(주)이든파마,"(주)이든파마 / Lianyungang Kangle Pharmaceutical Co.,Ltd,","충청북도 진천군 문백면 농다리로 1149 / No.2, Huanan Road, Ganyu Economic Development Zone, China.",대한민국 / 중국,2020-01-21,2026-06-19,,정상,,v1.1.1/2026,v1.0.0/2021
 별표1의2,20200129-15-K-51-03,옥수수불검화정량추출물,(주)에이치에스바이오,(주)에이치에스바이오,충청북도 진천군 덕산읍 신척산단4로 57 (주)에이치에스바이오,대한민국,2020-01-29,2022-04-12,2024,정상,,v1.1.2/2022,v1.1.2/2022
-별표1,20200130-209-J-481,프라미펙솔염산염수화물,리후헬스케어(주),MSN Laboratories Private Limited,"Sy. No. 317, 320, 321, 322, 323, 604 & 605, Rudraram (Village), Patancheru (Mandal), Sangareddy District, Telangana, Pincode: 502 329, India.",인도,2020-01-30,2025-04-25,2024,정상,,v1.3.2/2025,v1.3.1/2026
+별표1,20200130-209-J-481,프라미펙솔염산염수화물,리후헬스케어(주),MSN Laboratories Private Limited,"Sy. No. 317, 320, 321, 322, 323, 604 & 605, Rudraram (Village), Patancheru (Mandal), Sangareddy District, Telangana, Pincode: 502 329, India.",인도,2020-01-30,2025-04-25,2026,정상,,v1.3.3/2026,v1.3.1/2026
 별표1,20200130-209-J-547,에스시탈로프람옥살산염,성이바이오(주),Apitoria Pharma Private Limited Unit-I,"Survey No. 379, 385, 386, 388 to 396 Borpatla Village, Hatnoora Mandal Sangareddy District, Telangana, India, 502296",인도,2020-01-30,2025-01-20,2024,정상,,v1.2.1/2025,v1.0.0/2021
 별표1,20200130-209-J-547(1),에스시탈로프람옥살산염,주식회사토루,Apitoria Pharma Private Limited Unit-I,"Survey No. 379, 385, 386, 388 to 396 Borpatla Village, Hatnoora Mandal Sangareddy District, Telangana, India, 502296",인도,2022-05-22,2026-09-08,,정상,,,
 별표1,20200130-67-B-423-11,파모티딘,(주)마성엘에스,Phalanx Labs Private Limited,"Plot No. 74B, Jawaharlal Nehru Pharma City, Parawada Mandal, Visakhapatnam District-531021. Andhra Pradesh India",인도,2020-01-30,,,정상,,v1.0.0/2021,v1.0.0/2021
@@ -4822,11 +4822,11 @@
 별표1,20200805-209-J-708,실니디핀,(주)보령,(주)보령,"경기도 안산시 단원구 능안로 107 ,109",대한민국,2020-08-05,2023-05-08,2024,정상,,v1.1.4/2024,v1.1.0/2026
 별표1,20200805-209-J-709,록사티딘아세테이트염산염,(주)리독스바이오,(주)리독스바이오,경기도 화성시 향남읍 제약공단3길 83,대한민국,2020-08-06,2025-07-22,2025,정상,,v1.2.3/2025,v1.2.0/2026
 별표1,20200806-209-J-505,딜티아젬염산염,파마라인(주),Divi's Laboratories Limited(Unit-I),Lingojigudem Village Choutuppal Mandal Yadadri Bhuvanagiri District Telangana - 508252 India,인도,2020-08-06,2026-01-30,2024,정상,,v0.1.2/2026,
-별표1,20200806-210-J-463,프로포폴,프레지니우스카비코리아(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2020-08-06,2024-11-29,2022,정상,,v1.1.1/2024,v1.0.0/2021
+별표1,20200806-210-J-463,프로포폴,프레지니우스카비코리아(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2020-08-06,2024-11-29,2026,정상,,v1.1.2/2026,v1.0.0/2021
 별표1,20200806-210-J-463(1),프로포폴,하나제약(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2021-01-18,,2022,정상,,,
 별표1,20200806-210-J-463(2),프로포폴,명문제약(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2021-03-02,,2022,정상,,,
-별표1,20200806-210-J-463(3),프로포폴,동국제약(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2021-12-02,,,정상,,,
-별표1,20200806-210-J-463(4),프로포폴,대원제약(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2023-02-15,,,정상,,,
+별표1,20200806-210-J-463(3),프로포폴,동국제약(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2021-12-02,,2026,정상,,,
+별표1,20200806-210-J-463(4),프로포폴,대원제약(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2023-02-15,,2026,정상,,,
 별표1,20200806-210-J-463(5),프로포폴,비브라운코리아(주),Bachem SA,"Succursale de Vionnaz, Route du Simplon 22, 1895 Vionnaz, Switzerland",스위스,2025-11-12,,,정상,,,
 별표1의2,20200807-10-K-54-03,애엽이소프로판올 연조엑스(20→1),(주)국전,"Zhejiang Huisong Pharmaceutical Co., Ltd.","FarFavour Pharmaceuticals Healthcare Industrial Park, Heping Changxing, Zhejiang, China",중국,2020-08-07,2021-04-12,2026,정상,,v1.1.4/2026,
 별표1,20200807-158-I-601-26,도네페질염산염,성이바이오(주),Cadila Healthcare Limited,"Plot No.: 26 to 29 & 31, Vill - Dabhasa, Tal – Padra, City : Dabhasa-391 440, Dist. Vadodara, Gujarat State, India",인도,2020-08-07,,,정상,,v0.0.0/2021,
@@ -4966,7 +4966,7 @@
 별표1,20201106-211-J-780,브렉스피프라졸,이성인터내쇼날(주),Honour Lab Limited (Unit III),"Plot No.4, Hetero Infrastructure SEZ Ltd, N. Narasapuram Village, Nakkapalli Mandal, Anakapalli District, Andhra Pradesh, India",인도,2020-11-06,2026-04-30,2026,정상,,v0.3.3/2026,
 별표1,20201113-209-J-519,세프디토렌피복실,(주)보령,"Meiji Seika Pharma Co., Ltd.","2890, Kitagata, Kitagata-cho, Motosu-gun, Gifu-ken, Japan",일본,2020-11-13,,2026,정상,,v1.0.4/2026,v1.0.0/2021
 별표1,20201113-209-J-568,올란자핀,(주)삼오제약,INKE S.A.,"C/Argent, 1. Area Industrial del Llobregat, 08755 Castellbisbal(Barcelona), Spain",스페인,2020-11-13,,2025,정상,,v1.0.1/2025,v1.0.0/2021
-별표1,20201116-210-J-443,독소루비신염산염,(주)휴시드,Intas pharmaceutical Limited,"2702/A, GIDC Estate, Ankleshwar-393 002, Dist: Bharuch, Gujarat,India",인도,2020-11-16,2026-07-29,2026,정상,,v1.2.3/2026,v1.0.0/2021
+별표1,20201116-210-J-443,독소루비신염산염,(주)휴시드,Intas pharmaceutical Limited,"2702/A, GIDC Estate, Ankleshwar-393 002, Dist: Bharuch, Gujarat,India",인도,2020-11-16,2026-12-09,2026,정상,,v1.3.3/2026,v1.0.0/2021
 별표1,20201116-210-J-443(1),독소루비신염산염,(주)보령,Intas Pharmaceuticals Limited,"2702/A, GIDC Estate, Ankleshwar- 393 002, Dist: Bharuch, Gujarat, India",인도,2021-01-28,,2026,정상,,,
 별표1,20201116-210-J-443(2),독소루비신염산염,한국유나이티드제약(주),Intas Pharmaceuticals Limited,"2702/A, GIDC Estate, Ankleshwar -393 002, Bharuch, Gujarat, India",인도,2021-01-28,,,정상,,,
 별표1,20201116-210-J-443(3),독소루비신염산염,일동제약(주),Intas pharmaceutical Limited,"2702/A, GIDC Estate, Ankleshwar-393 002, Dist: Bharuch, Gujarat, India",인도,2021-04-22,2025-04-03,2022,취하,2025-04-03,,
@@ -5203,7 +5203,7 @@
 별표1,20210317-209-J-889,피나베륨브롬화물,일양약품(주),M2I SALIN,"route d'Arles, SALIN DE GIRAUD, 13129, France",프랑스,2021-03-17,2024-01-10,2024,정상,,v1.7.1/2024,v1.5.0/2022
 별표1,20210317-210-J-758,카스포펀진아세테이트,(주)삼오제약,Teva API India Private Limited,"Plot No.: A-2, A-2/1, A-2/2, UPSIDC Industrial Area, Bijnor Road, Gajraula-244 235, Distt. Amroha (U.P.), INDIA",인도,2021-03-17,2026-09-18,2025,정상,,v1.2.3/2026,v1.1.0/2026
 별표1,20210317-210-J-758(1),카스포펀진아세테이트,한국엠에스디(주),Teva API India Private Limited,"Plot No.: A-2, A-2/1, A-2/2, UPSIDC Industrial Area, Bijnor Road, Gajraula-244 235, Distt. Amroha (U.P.), INDIA",인도,2025-07-01,,,정상,,,
-별표1,20210317-211-J-888,벤세라지드염산염,에이징생명과학(주),Fermion Oy,"Laaketehtaantie 2, Oulu, FI-90660, Finland",핀란드,2021-03-17,2024-03-11,2023,정상,,v0.1.1/2024,
+별표1,20210317-211-J-888,벤세라지드염산염,에이징생명과학(주),Fermion Oy,"Laaketehtaantie 2, Oulu, FI-90660, Finland",핀란드,2021-03-17,2024-03-11,2026,정상,,v0.1.2/2026,
 별표1,20210317-211-J-890,폴리믹신B황산염,에이징생명과학(주),Xellia Pharmaceuticals ApS,Dalslandsgade 11 2300 Copenhagen S.,덴마크,2021-03-17,2024-02-13,2025,정상,,v1.3.1/2025,v1.1.0/2023
 별표1,20210317-211-J-890(A),폴리믹신B황산염,한국노바티스(주),Xellia Pharmaceuticals ApS,"Dalslandsgade 11, 2300 Copenhagen S, Denmark",덴마크,2023-08-11,,,정상,,v0.0.0/2023,
 별표1,20210318-209-J-696,칼시트리올,파마라인(주),Cerbios-Pharma,"6900 Via Figino 6, CH-6917 Barbengo/Lugano, Switzerland",스위스,2021-03-18,2024-12-24,,정상,,v1.3.0/2024,v1.3.0/2025
@@ -5536,7 +5536,7 @@
 별표1,20210623-209-J-846,세레콕시브,엠피크코리아(주),Amoli Organics Pvt. Ltd,"Block No. 422, E.C.P. Canal Road, Village-Luna, Taluka-Padra, District-Vadodara, PIN-391 440 State-Gujarat, INDIA",인도,2021-06-23,,,정상,,v0.0.0/2021,
 별표1,20210623-209-J-846(A),세레콕시브,(주)파마피아,Amoli Organics Pvt. Ltd,"Block No. 422, E.C.P. Canal Road, Village-Luna, Taluka-Padra, District-Vadodara, PIN-391 440 State-Gujarat, INDIA",인도,2026-08-12,,,정상,,v0.0.0/2026,
 별표1의2,20210624-210-J-990,헤모코아귤라제,이성인터내쇼날(주),Pentapharm AG,"Dornacherstrasse 112, 4147 Aesch BL",스위스,2021-06-24,,2024,정상,,v0.0.2/2024,
-별표1,20210625-210-J-1038,아미카신황산염,(주)휴시드,"Shandong Anxin Pharmaceutical Co., Ltd / Shandong Qilu King-phar Pharmaceutical Co., Ltd.","No.849 Dongjia Town Licheng district, Jinan City, China / No. 21 Qinglong Road, Pingyin County Jinan, Shandong Province, China",중국,2021-06-25,2026-07-29,2024,정상,,v1.7.2/2026,v1.5.0/2023
+별표1,20210625-210-J-1038,아미카신황산염,(주)휴시드,"Shandong Anxin Pharmaceutical Co., Ltd / Shandong Qilu King-phar Pharmaceutical Co., Ltd.","No.849 Dongjia Town Licheng district, Jinan City, China / No. 21 Qinglong Road, Pingyin County Jinan, Shandong Province, China",중국,2021-06-25,2026-12-09,2024,정상,,v1.8.2/2026,v1.5.0/2023
 별표1,20210625-210-J-1038(1),아미카신황산염,유니메드제약(주),"Shandong Anxin Pharmaceutical Co., Ltd","No.849 Dongjia Town Licheng district, Jinan City, China",중국,2021-08-19,2024-02-27,,정상,,,
 별표1,20210625-210-J-1038(2),아미카신황산염,(주)파마피아,"Shandong Anxin Pharmaceutical Co., Ltd / Shandong Qilu King-phar Pharmaceutical Co., Ltd.","No.849 Dongjia Town Licheng district, Jinan City, China / No. 21 Qinglong Road, Pingyin County Jinan, Shandong Province, China",중국,2021-08-20,2026-09-15,,정상,,,
 별표1,20210625-210-J-1038(3),아미카신황산염,(주)한솔파마,"Shandong Anxin Pharmaceutical Co., Ltd","No.849 Dongjia Town Licheng district, Jinan City, China",중국,2021-08-20,2026-08-14,,취하,2026-08-14,,
@@ -5956,7 +5956,7 @@
 별표1,20220512-209-J-1243,몬테루카스트나트륨,주식회사오트란코리아,"Zhejiang Tianyu Pharmaceutical Co., Ltd.","No.15, Donghai 5th Avenue, Zhejiang Provincial Chemical and Medical Raw Materials Base Linhai Zone, Taizhou City, Zhejiang, Province, China",중국,2022-05-12,2026-01-30,,정상,,v1.5.1/2026,v1.5.0/2026
 별표1,20220512-209-J-1243(1),몬테루카스트나트륨,주식회사산일파마,"Zhejiang Tianyu Pharmaceutical Co., Ltd","No.15, Donghai 5th Avenue, Zhejiang Provincial Chemical and Medical Raw Materials Base Linhai Zone, Taizhou City, Zhejiang Province, China",중국,2025-03-11,,,정상,,,
 별표1,20220512-210-J-1289,토브라마이신,대봉엘에스(주),"Livzon Group Fuzhou Fuxing Pharmaceutical Co., Ltd.","No.8 Nangang Road, Jiangyin Industrial Concentration Zone, Fuqing, Fuzhou City, Fujian Province, P. R. China, 350309",중국,2022-05-12,2025-08-11,2026,정상,,v1.3.2/2026,v1.3.1/2026
-별표1,20220512-210-J-1289(1),토브라마이신,(주)국전,"Livzon Group Fuzhou Fuxing Pharmaceutical Co., Ltd.","No.8 Nangang Road, Jiangyin Industrial Concentration Zone, Fuqing, Fuzhou City, Fujian Province, P. R. China, 350309",중국,2023-04-12,,2024,정상,,,
+별표1,20220512-210-J-1289(1),토브라마이신,(주)국전,"Livzon Group Fuzhou Fuxing Pharmaceutical Co., Ltd.","No.8 Nangang Road, Jiangyin Industrial Concentration Zone, Fuqing, Fuzhou City, Fujian Province, P. R. China, 350309",중국,2023-04-12,2026-12-09,2024,정상,,,
 별표1,20220512-210-J-1289(A),토브라마이신,한국노바티스(주),"Livzon Group Fuzhou Fuxing Pharmaceutical Co., Ltd.","No. 8 Nangang Road Jiangyin Industrial Concentration Zone, Fuqing, Fuzhou City, China - 350 309 Jiangyin, Fujian Province",중국,2026-05-12,,,정상,,v0.0.0/2026,
 별표1,20220513-209-J-1290,프라미펙솔염산염일수화물,이성인터내쇼날(주),Hetero Drugs Limited Unit I,"Survey. No's 213, 214 and 255, Bonthapally Village, Gummadidala Mandal, Sangareddy District-502313, Telangana",인도,2022-05-13,2025-09-23,2024,정상,,v1.1.2/2025,v1.1.2/2025
 별표1,20220517-158-I-635-32,도네페질염산염수화물,엠에프씨주식회사,엠에프씨주식회사,경기도 화성시 마도면 청원산단7길 35,대한민국,2022-05-17,2025-07-01,2026,정상,,v1.2.4/2026,v1.2.0/2025
@@ -6026,7 +6026,7 @@
 별표1,20220708-183-I-642-31,레비티라세탐,명인제약(주),명인제약(주),경기도 화성시 향남읍 발안공단로 17,대한민국,2022-07-08,,,정상,,v0.0.0/2022,
 별표1,20220708-209-J-1326,판토프라졸나트륨세스키히드레이트,주식회사토루,Lee Pharma Limited,"Survey No. 10/G-1, Gaddapotharam Village Jinnaram Mandal, Sangareddy District Telangana State, 502319, India",인도,2022-07-08,,,정상,,v0.0.0/2022,
 별표1,20220708-209-J-1327,판토프라졸헤미마그네슘수화물,한국다케다제약(주),Hetero Drugs Limited(Unit-I),"Sy.No.213, 214 & 255, Bonthapally Village, Gummadidala Mandal Sangareddy District 502313 Telangana India",인도,2022-07-08,2023-03-24,,정상,,v1.1.0/2023,
-별표1,20220708-209-J-1328,목시플록사신염산염,한미정밀화학(주),한미정밀화학(주),경기도 시흥시 경제로 57 (1248-10),대한민국,2022-07-08,,,정상,,v1.0.0/2022,
+별표1,20220708-209-J-1328,목시플록사신염산염,한미정밀화학(주),한미정밀화학(주),경기도 시흥시 경제로 57 (1248-10),대한민국,2022-07-08,2026-12-10,,취하,2026-12-10,v1.0.0/2022,
 별표1,20220708-211-J-1329,탄산수소나트륨,(주)성운파마코피아,"Xinxing Lingyun Pharmaceutical and Chemical Co., Ltd.","South of Beidiantou, Shangluoyang Village, Cishan Town, Wu'an City, China",중국,2022-07-08,2023-06-16,,정상,,v0.1.0/2023,
 별표1,20220708-211-J-1329(1),탄산수소나트륨,(주)에스지바이오켐,"Xinxing Lingyun Pharmaceutical and Chemical Co., Ltd.","South of Beidiantou, Shangluoyang Village, Cishan Town, Wu'an City, China",중국,2025-04-14,,,정상,,,
 별표1,20220708-67-B-466-14,파모티딘,(주)삼오제약,Orchev Pharma Pvt. Ltd.,"Shapar industrial Area, Rajkot-Gondal Highway, City : Veraval, Dist, Rajkot Gujarat State, India",인도,2022-07-08,2026-08-06,,정상,,v1.6.0/2026,v1.6.0/2026
@@ -6267,7 +6267,7 @@
 별표1,20230407-209-J-1470,로수바스타틴칼슘,(주)팜피아,Cadchem Laboratories Limited,"Village Jaula Khurd, Tehsil DeraBassi, District Sahibzada Ajit Singh Nagar, Punjab, India",인도,2023-04-07,2025-04-04,,정상,,v0.1.0/2025,
 별표1,20230410-209-J-1472,에스시탈로프람옥살산염,명인제약(주),명인제약(주),경기도 화성시 향남읍 발안공단로 17,대한민국,2023-04-10,2026-07-03,,정상,,v1.3.0/2026,v1.2.0/2026
 별표1,20230414-209-J-1476,미코페놀레이트나트륨,엠피크코리아(주),Emcure Pharmaceuticals Limited,"Plot No. D-24 & D-24/1, Kurkumbh M.I.D.C., Tal. Daund, Pune-413802, Maharashtra State India",인도,2023-04-14,,2024,정상,,v0.0.1/2024,
-별표1,20230414-209-J-1477,미코페놀레이트모페틸,엠피크코리아(주),Emcure Pharmaceuticals Limited,"Plot No. D-24 & D-24/1, Kurkumbh M.I.D.C., Tal. Daund, Pune-413802, Maharashtra State India",인도,2023-04-14,2025-07-15,2024,정상,,v0.1.1/2025,
+별표1,20230414-209-J-1477,미코페놀레이트모페틸,엠피크코리아(주),Emcure Pharmaceuticals Limited,"Plot No. D-24 & D-24/1, Kurkumbh M.I.D.C., Tal. Daund, Pune-413802, Maharashtra State India",인도,2023-04-14,2026-12-10,2024,정상,,v0.2.1/2026,
 별표1,20230418-209-J-1479,발라시클로비르염산염,(주)글락소스미스클라인,"Divi's Laboratories Limited / Hubei Yitai Pharmaceutical Co., Ltd","Unit-1 : Lingojigudem Village, Choutuppal Mandal, Yadadri Bhuvanagiri District Telangana – 508 252 India / Fengchengyuan, Suburban District of Tianmen City, Hubei Province, China",인도 / 중국,2023-04-18,,2026,정상,,v1.0.2/2026,
 별표1의2,20230420-19-K-76-05,펠라고니움시도이데스11%에탄올추출물(1→8∼10)·글리세린혼합액(8:2),주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2023-04-20,,2025,정상,,v0.0.2/2025,
 별표1,20230420-209-J-1481,도르졸라미드염산염,(주)바슈헬스코리아,Neuland Laboratories Limited,"Unit-I, Sy. No: 347, 473, 474, 490/2, Veerabhadraswamy Temple Road, Bonthapally Village, Gummadidala Mandal, Sangareddy District - 502 313, Telangana, India",인도,2023-04-20,2026-07-02,,정상,,v1.2.0/2026,v1.2.0/2026
@@ -6317,7 +6317,7 @@
 별표1,20230623-211-J-1342,미그리톨,대한뉴팜(주),"Lunan New Time Bio-Tech Co., Ltd.","No.2, North Outer Ring Road, Feixian, County, Shandong Province",중국,2023-06-23,2026-04-30,2026,정상,,v1.1.2/2026,v1.1.0/2025
 별표1,20230623-211-J-1342(A),미그리톨,주식회사오트란코리아,"Lunan New Time Bio-Tech Co., Ltd.","No.2, North Outer Ring Road, Feixian, County, Shandong Province, China",중국,2025-01-13,2026-01-23,,정상,,v1.2.1/2026,v1.1.0/2026
 별표1,20230630-130-H-412-52,암로디핀베실산염,주식회사토루,Amsal Chem. Pvt. Ltd.,"A1-401-402-403, G.I.D.C., Ankleshwar-393002, District Bharuch, Gujarat, India.",인도,2023-06-30,,,정상,,v0.0.0/2023,
-별표1,20230630-183-I-660-32,레비티라세탐,(주)파마피아,Emmennar Pharma Private Limited,"Unit-II, Plot No. 15, Jawaharlal Nehru Pharma City, Tadi(V), Parawada(M), Visakhapatnam Dist.-531019, Andhra Pradesh, India",인도,2023-06-30,,2024,정상,,v0.0.1/2024,
+별표1,20230630-183-I-660-32,레비티라세탐,(주)파마피아,Emmennar Pharma Private Limited,"Unit-II, Plot No. 15, Jawaharlal Nehru Pharma City, Tadi(V), Parawada(M), Visakhapatnam Dist.-531019, Andhra Pradesh, India",인도,2023-06-30,,2026,정상,,v0.0.2/2026,
 별표1,20230630-210-J-1513,이리노테칸염산염,㈜하이플,"ScinoPharm Taiwan, Ltd.","No. 1, Nan-ke 8th Road, Shan-Hua, Tainan 741014, Taiwan",대만,2023-06-30,2025-07-15,2026,정상,,v0.1.1/2026,
 별표1,20230703-210-J-1514,디날부핀세바케이트,(주)사이넥스,"Formosa Laboratories, Inc.","36, Hoping Street, Louchu, Taoyuan 33842, Taiwan.",대만,2023-07-03,2026-11-19,,취하,2026-11-19,v1.0.0/2022,v1.0.0/2022
 별표1,20230704-209-J-1515,나라트립탄염산염,파미래주식회사,Dr. Reddy's Laboratories Limited,"CTO Unit-VI, APIIC Industrial Estate, Pydibhimavaram Village, Ranasthalam Mandal, Srikakulam District, Andhra Pradesh - 532 409, India",인도,2023-07-04,,,정상,,v0.0.0/2023,
@@ -6385,7 +6385,7 @@
 별표1,20231013-211-J-1553,쿠쿠르비트종자유엑스(15~25→1),주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2023-10-13,2026-08-27,2025,정상,,v1.1.2/2026,v1.1.2/2026
 별표1의2,20231013-6-K-79-03,달맞이꽃종자유,(주)마성엘에스,"Lishizhen Pharmaceutical Group Co.,Ltd","Bencaogangmu Bio-science and Technology park, Qichun, Huangganig, China",중국,2023-10-13,2025-03-10,,취하,2025-03-10,v0.0.0/2023,
 별표1,20231020-210-J-1554,가니렐릭스아세테이트,에이치엘비펩(주),애니젠(주),충청북도 청주시 흥덕구 오송읍 정중연제로 773,대한민국,2023-10-20,,2025,정상,,v0.0.1/2025,
-별표1,20231026-210-J-1557,타우로리딘,(주)유일팜테크,(주)유일팜테크,충청북도 진천군 이월면 물미길 3,대한민국,2023-10-26,2026-02-13,,정상,,v0.4.0/2026,v.1.0.0(r)/2026
+별표1,20231026-210-J-1557,타우로리딘,(주)유일팜테크,(주)유일팜테크,충청북도 진천군 이월면 물미길 3,대한민국,2023-10-26,2026-12-09,,정상,,v1.5.1/2026,v.1.5.0/2026
 별표1,20231026-211-J-1555,히드록소코발라민아세트산염,인성트레이딩(주),Supriya Lifescience Ltd,"A-5/2, Lote Parshuram Industrial Area, MIDC Tal-Khed. Dist-Ratnagiri, Maharashtra, Pin-415 722, India",인도,2023-10-26,,,정상,,v0.0.0/2023,
 별표1,20231026-211-J-1555(1),히드록소코발라민아세트산염,대신무약(주),Supriya Lifescience Ltd,"A-5/2, Lote Parshuram Industrial Area, MIDC Tal-Khed. Dist-Ratnagiri, Maharashtra, Pin-415 722, India",인도,2025-07-23,,,정상,,,
 별표1,20231027-209-J-1558,덱스트로메토르판브롬화수소산염수화물,고려제약(주),Exemed Pharmaceuticals,"Block No.628(A&B), ECP Canal Road, Village-Luna, Tai, Padra",인도,2023-10-27,,,정상,,v0.0.0/2023,
@@ -6528,7 +6528,7 @@
 별표1,20240715-122-G-168-40,로사르탄칼륨,파마라인(주),Divi's Laboratories Ltd.,"Unit-1, Lingojigudem Village Choutuppal Mandal Yadadri Bhuvanagiri District Telangana - 508252 India",인도,2024-07-15,2026-01-30,,정상,,v0.2.0/2026,
 별표1,20240715-209-J-1659,로수바스타틴칼슘,이성인터내쇼날(주),Nosch Labs Private Limited (Unit-II),"Sy. No.14, Gaddapotharam Village, IDA, Kazipally, Jinnaram Mandal, Sangareddy District-502319, Telangana State, India",인도,2024-07-15,,,정상,,v0.0.0/2024,
 별표1,20240715-209-J-1659(1),로수바스타틴칼슘,화일약품(주),Nosch Labs Pvt. Ltd (Unit II),"Sy. No.14, Gaddapotharam Village, IDA, Kazipally, Jinnaram Mandal, Sangareddy District-502319, Telangana State, India",인도,2026-07-07,,,정상,,,
-별표1,20240717-124-G-172-12,헤파린나트륨,엠피크코리아(주),"Shenzhen Hepalink Pharmaceutical Group Co., Ltd.","No. 1, Rongtian Road, Kengzi Sub-district, Pingshan District Shenzhen City, Guangdong Province 518122 People’s Republic of China",중국,2024-07-17,2026-07-02,2026,정상,,v1.2.1/2026,
+별표1,20240717-124-G-172-12,헤파린나트륨,엠피크코리아(주),"Shenzhen Hepalink Pharmaceutical Group Co., Ltd.","No. 1, Rongtian Road, Kengzi Sub-district, Pingshan District Shenzhen City, Guangdong Province 518122 People’s Republic of China",중국,2024-07-17,2026-07-02,2026,정상,,v1.2.1/2026,v1.2.0/2026
 별표1,20240717-124-G-172-12(1),헤파린나트륨,(주)메디포엠,"Shenzhen Hepalink Pharmaceutical Group Co., Ltd.","No. 1, Rongtian Road, Kengzi Sub-district, Pingshan District Shenzhen City, Guangdong Province 518122 People’s Republic of China",중국,2025-06-09,2026-07-31,2026,정상,,,
 별표1,20240717-124-G-172-12(2),헤파린나트륨,㈜하이플,"Shenzhen Hepalink Pharmaceutical Group Co., Ltd.","No. 1, Rongtian Road, Kengzi Sub-district, Pingshan District Shenzhen City, Guangdong Province 518122 People’s Republic of China",중국,2026-09-01,,,정상,,,
 별표1,20240717-138-H-424-20,에르도스테인,(주)에이치에스바이오,(주)에이치에스바이오,충청북도 진천군 덕산읍 신척산단4로 57 (주)에이치에스바이오,대한민국,2024-07-17,,,정상,,v0.0.0/2024,
@@ -6567,9 +6567,9 @@
 별표1,20241007-130-H-426-54,암로디핀말레산염,(주)삼오제약,Glochem Industries Private Limited,"Survey Nos. 174 to 176, I.D.A., Bollaram, Jinnaram Mandal, Sangareddy District - 502 325, Telangana State, INDIA",인도,2024-10-07,,2025,정상,,v0.0.1/2025,
 별표1,20241007-137-H-428-12,레보드로프로피진,에스피씨(주),에스피씨(주),경기도 평택시 포승읍 평택항만길 386,대한민국,2024-10-07,2025-09-30,,정상,,v0.2.0/2025,
 별표1,20241007-203-I-675-19,타다라필,(주)파마피아,MSN Organics Private Limited,"Sy. No. 224/A, Bibinagar Village, Bibinagar Mandal, Yadadri Bhuvanagiri District, Pincode 508 126, Telangana State, India",인도,2024-10-07,2025-09-17,2026,정상,,v1.1.1/2026,v1.1.0/2026
-별표1,20241007-211-J-1698,몰약 틴크,주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2024-10-07,,2026,정상,,v0.0.2/2026,
-별표1,20241007-211-J-1699,라타니아 틴크,주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2024-10-07,,2026,정상,,v0.0.2/2026,
-별표1,20241007-211-J-1700,캐모밀레 틴크,주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2024-10-07,,2026,정상,,v0.0.2/2026,
+별표1,20241007-211-J-1698,몰약 틴크,주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2024-10-07,,2026,정상,,v0.0.2/2026,v1.0.2(r)/2026
+별표1,20241007-211-J-1699,라타니아 틴크,주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2024-10-07,,2026,정상,,v0.0.2/2026,v1.0.2(r)/2026
+별표1,20241007-211-J-1700,캐모밀레 틴크,주식회사진바이오팜,주식회사진바이오팜,경기도 평택시 청북읍 드림산단5로 34,대한민국,2024-10-07,,2026,정상,,v0.0.2/2026,v.1.0.2(r)/2026
 별표1,20241007-211-J-1701,글리코피로니움브롬화물,(주)비씨월드헬스케어,PCAS Finland Oy,"Messukentankatu 8 FI-20210 Turku, Finland",핀란드,2024-10-07,2026-10-02,,정상,,v1.1.0/2026,v1.1.0/2025
 별표1,20241007-211-J-1701(1),글리코피로니움브롬화물,코오롱제약(주),PCAS Finland Oy,"Messukentankatu 8 FI-20210 Turku, Finland",핀란드,2025-04-02,,,정상,,,
 별표1,20241014-210-J-1716,리라글루티드,주식회사디알바이오코리아,"Zhejiang Peptites Biotech Co., Ltd.","No.8, Hengyizhi Road, Sanjie Town, Shengzhou City, Shaoxing City, Zhejiang",중국,2024-10-14,2025-12-17,,정상,,v0.1.0/2025,
@@ -6581,7 +6581,7 @@
 별표1,20241023-210-J-1706,트라넥삼산,에이징생명과학(주),Ami Lifesciences Private Limited,"Block No. 82/B, ECP Road At & Post. Karakhadi, Tal-Padra, City : Karakhadi-391450, Dist : Vadodara, Gujarat State, India",인도,2024-10-23,2026-09-23,,정상,,v0.2.0/2026,
 별표1,20241023-210-J-1706(1),트라넥삼산,대신무약(주),Ami Lifesciences Private Limited,"Block No. 82/B, ECP Road At & Post. Karakhadi, Tal-Padra, City : Karakhadi-391450, Dist : Vadodara, Gujarat State India",인도,2026-06-29,,,정상,,,
 별표1,20241023-96-E-181-62,히알루론산나트륨,주식회사반센,"Shandong Topscience Biotech Co., Ltd.","No.98 Lanshan West Road, Lanshan District, Rizhao City, Shandong Province, China",중국,2024-10-23,2026-02-20,,정상,,v1.1.0/2026,v1.1.0/2026
-별표1,20241025-209-J-1648,세벨라머탄산염,리더스바이오(주),Ami Lifesciences Private Limited,"Block No. 82/B, ECP Road At & Post. Karakhadi, Tal-Padra, City : Karakhadi-391450, Dist : Vadodara, Gujarat State India",인도,2024-10-25,,,정상,,v0.0.0/2024,
+별표1,20241025-209-J-1648,세벨라머탄산염,리더스바이오(주),Ami Lifesciences Private Limited,"Block No. 82/B, ECP Road At & Post. Karakhadi, Tal-Padra, City : Karakhadi-391450, Dist : Vadodara, Gujarat State India",인도,2024-10-25,,2026,정상,,v0.0.1/2026,
 별표1,20241028-209-J-1708,보글리보스,코오롱생명과학(주),코오롱생명과학(주),충청북도 충주시 대소원면 기업도시1로 54,대한민국,2024-10-28,,,정상,,v0.0.0/2024,
 별표1,20241031-182-I-683-10,라모세트론염산염,(주)애거슨바이오,(주)애거슨바이오,충청북도 음성군 금왕읍 금왕테크노5길 7,대한민국,2024-10-31,2026-06-01,,정상,,v1.2.0/2026,v1.2.0/2026
 별표1,20241031-209-J-1707,퓨시드산나트륨,에이징생명과학(주),Joyang Laboratories,"No. 9 Haidu North Road, Sheyang Economic Development zone, Yancheng, Jiangsu, 224300 China",중국,2024-10-31,,2026,정상,,v0.0.2/2026,
@@ -6693,7 +6693,7 @@
 별표1,20250205-211-J-1753(1),염화암모늄,(주)그랜드바이오팜,Anmol chemicals Private Limited,"Plot No. J-63, Road No. U-6, MIDC, Taloja, Tal. Panvel Raigad 410208 Maharashtra State, India",인도,2025-11-28,,,정상,,,
 별표1,20250205-211-J-1753(A),염화암모늄,대신무약(주),Anmol chemicals Private Limited,"Plot No. J-63, Road No. U-6, MIDC, Taloja, Tal. Panvel Raigad 410208 Maharashtra State, India",인도,2025-07-28,,,정상,,v0.0.0/2025,
 별표1,20250205-211-J-1753(B),염화암모늄,(주)에스지바이오켐,Anmol Chemicals Private Limitied,"Plot No. J-63, Road No. U-6, MIDC, Taloja, Tal. Panvel, Raigad 410208, Maharashtra State, India",인도,2026-01-23,,,정상,,v0.0.0/2026,
-별표1,20250205-211-J-1754,미녹시딜,(주)마성엘에스,Sonia Organics,"11/2, Attibelle Industrial Area Balagaranahalli Village, Anekal Taulk Bengaluru-562 107, India",인도,2025-02-05,,,정상,,v0.0.0/2025,
+별표1,20250205-211-J-1754,미녹시딜,(주)마성엘에스,Mavion Pharmasciences Private Limited,"11/2, Attibelle Industrial Area Balagaranahalli Village, Anekal Taulk Bengaluru-562 107, India",인도,2025-02-05,2026-12-09,,정상,,v0.1.0/2026,
 별표1,20250205-211-J-1756,베타히스틴이염산염,에이징생명과학(주),Ami Lifesciences Private Limited,"Block No. 82/B, ECP Road At & Post. Karakhadi, Tal-Padra, City : Karakhadi-391450, Dist : Vadodara, Gujarat State, India",인도,2025-02-05,2026-09-15,2026,정상,,v0.1.1/2026,
 별표1,20250205-211-J-1756(1),베타히스틴이염산염,(주)메디포엠,Ami Lifesciences Private Limited,"Block No. 82/B, ECP Road At & Post. Karakhadi, Tal-Padra, City : Karakhadi-391450, Dist : Vadodara, Gujarat State, India",인도,2025-03-14,,2026,정상,,,
 별표1,20250205-72-A-385-06,플로목세프나트륨,영진약품(주),"Fujian Fukang Pharmaceutical Co., Ltd.","No. 6, Gaogang Avenue, Jiangyin Industrial Estate, Fuqing, Fuzhou, Fujian, China",중국,2025-02-05,,,정상,,v0.0.0/2025,
@@ -7362,6 +7362,7 @@
 별표1,20260401-211-J-2146,미녹시딜,인성트레이딩(주),Malladi Drugs & Pharmaceuticals Limited,"Unit-5, Plot No: 49, 50, 55 & 56, IDA, Gajulamandyam, Attur (P.O), Rnigunta-517 520, Tirupati District, Andhra Pradesh, India",인도,2026-04-01,,,정상,,v0.0.0/2026,
 별표1,20260401-211-J-2146(1),미녹시딜,에스에스팜(주),Malladi Drugs & Pharmaceuticals Limited,"Unit-5, Plot No: 49, 50, 55 & 56, IDA, Gajulamandyam, Attur (P.O), Renigunta-517 520, Tirupati District, Andhra Pradesh, India",인도,2026-06-02,,,정상,,,
 별표1,20260401-211-J-2146(2),미녹시딜,에코파마(주),Malladi Drugs & Pharmaceuticals Limited,"Unit-5, Plot No: 49, 50, 55 & 56, IDA, Gajulamandyam, Attur (P.O), Renigunta-517 520, Tirupati District, Andhra Pradesh, India",인도,2026-08-11,,,정상,,,
+별표1,20260401-211-J-2146(3),미녹시딜,㈜하이플,Malladi Drugs & Pharmaceuticals Limited,"Unit-5, Plot No: 49, 50, 55 & 56, IDA, Gajulamandyam, Attur (P.O), Rnigunta-517 520, Tirupati District, Andhra Pradesh, India",인도,2026-12-09,,,정상,,,
 별표1,20260401-211-J-2146(A),미녹시딜,태왕물산(주),Malladi Drugs & Pharmaceuticals Limited,"Unit-5, Plot No: 49, 50, 55 & 56, IDA, Gajulamandyam, Attur (P.O), Renigunta-517 520, Tirupati District, Andhra Pradesh, India",인도,2026-07-21,,,정상,,v0.0.0/2026,
 별표1,20260401-211-J-2163,염화칼슘이수화물,덕산약품공업(주),CFL Chemische Fabrik Lehrte GmbH & Co.KG,"KothenwaldstraBe 2-6 D-31275 Lehrte, Germany",독일,2026-04-01,2026-05-12,,정상,,v0.0.1/2026,
 별표1,20260402-142-I-749-23,가바펜틴,에이징생명과학(주),"Zhejiang Bamboo Pharmaceuticals Co., Ltd.","No.9, Weiyi Road, Hangzhouwan Economic Technology Development Zone, Shangyu District, Shaoxing, Zhejiang 312000, China",중국,2026-04-02,,,정상,,v0.0.0/2026,
@@ -7610,7 +7611,7 @@
 별표1,20261204-209-J-2336,사르포그렐레이트염산염,(주)파마피아,"Minsheng Group Shaoxing Pharmaceutical Co., Ltd.","No.315 Tanggong Road, Paojiang Industrial Zone, Shaoxing City, Zhejiang Province",중국,2026-12-04,,,정상,,v0.0.0/2026,
 별표1,20261208-139-H-475-09,아세틸시스테인,팜켐서비스 주식회사,Sarshika Pharmachem LLP,"Plot no. 694(Sub layout), Vasanthanarasapura 2nd Phase, Industrial Area, Kora Hobli, Tumkur(Taluk) – 572128, Tumkur, Tumakuru, Karnataka India",인도,2026-12-08,,,정상,,v0.0.0/2026,
 별표1,20261208-211-J-2334,염화나트륨,삼전순약공업(주),Dominion Salt Limited,"89 Totara Street, Mount Maunganui, Tauranga 3116, New Zealand",뉴질랜드,2026-12-08,,,정상,,v0.0.0/2026,
-,20261209---12418-1,미페프리스톤(미분화),현대약품(주),Curia Spain S.A.U,"Parcela 105, Lugar Parque Tecnologico, Boecillo, Valladolid, 47151, Spain",스페인,2026-12-09,,,정상,,v.1.0.0/2026,v.1.0.0/2026
+별표1,20261209-211-J-2335,락툴로오스 농축액,(주)나르샤팜,"SYNGARS TECHNOLOGY CO., LTD.","No. 80, Songshan Road, Baishe, Lanxi, Jinhua, Zhejiang, 321116, China",중국,2026-12-09,,,정상,,v0.0.0/2026,
 신물질,2035-17-ND,폴라프레징크,성우화학(주),성우화학(주),경기도 화성시 향남읍 발안공단로1길 32,대한민국,2017-06-27,2024-04-12,,취하,2024-04-12,,
 신물질,21-1-ND,기메라실,제일약품(주),"Taiho Pharmaceutical Co., Ltd Saitama Factory","200-22, Motohara, Kamikawa-machi, Kodama-gun, Saitama 367-0241, Japan",일본,2003-07-22,2024-09-27,2016,정상,,v1.1.0/2024,v1.0.0/2021
 신물질,21-10-ND,보센탄,제일약품(주),제일약품(주),경기도 용인시 처인구 백암면 청강가창로 7(B동 제외),대한민국,2013-02-06,2018-03-26,2017,정상,,v1.0.0/2021,v1.0.0/2021
@@ -7920,7 +7921,7 @@
 신물질,94-8-ND,리바록사반,에이치엘지노믹스(주),에이치엘지노믹스(주),경기도 용인시 처인구 원삼면 보개원삼로 1552,대한민국,2020-08-13,2022-12-20,,정상,,v0.2.0/2022,
 신물질,94-9-ND,토파시티닙시트르산염,에이치엘지노믹스(주),에이치엘지노믹스(주),경기도 용인시 처인구 원삼면 보개원삼로 1552,대한민국,2021-06-09,2023-02-15,2026,정상,,v1.2.1/2026,v1.2.0/2025
 신물질,940-1-ND,데페라시록스,에스케이바이오텍(주),에스케이바이오텍(주),세종특별자치시 연동면 명학산단로 80,대한민국,2022-08-29,2022-09-19,2026,정상,,v1.1.3/2026,v1.1.0/2022
-신물질,940-2-ND,세노바메이트,에스케이바이오텍(주),에스케이바이오텍(주),세종특별자치시 연동면 명학산단로 80,대한민국,2025-11-03,,,정상,,v1.0.0/2025,v1.0.0/2025
+신물질,940-2-ND,세노바메이트,에스케이바이오텍(주),에스케이바이오텍(주),세종특별자치시 연동면 명학산단로 80,대한민국,2025-11-03,,2026,정상,,v1.0.1/2026,v1.0.0/2025
 ,99999999-A-128-03,테이코플라닌,(주)팜스웰바이오,코바이오텍,인천광역시 남동구 고잔동 713-12 147블록 4롯트,대한민국,,,,정상,,,
 ,99999999-A-133-03,파클리탁셀,(주)삼양제넥스,삼양제넥스대전공장,대전광역시 대덕구 신일동 1688-3 (서울시 종로구 연지동 263),대한민국,,,,정상,,,
 ,99999999-A-136-09,파클리탁셀,한화석유화학(주),한화석유화학,대전광역시 유성구 신성동 6,대한민국,,,,정상,,,
@@ -8569,7 +8570,7 @@
 신물질,수258-17-ND,토파시티닙시트르산염,(주)파마피아,"Zhejiang LEPU Pharmaceutical Co., Ltd.","No.29, Binhai Road, Jiaojiang District, Taizhou City, Zhejiang, China",중국,2024-02-29,2026-11-26,,정상,,v0.1.0/2026,
 신물질,수258-18-ND,바리시티닙,(주)파마피아,Natco Pharma Limited,"Chemical Division Mekaguda Village, Nandigama Mandal Rangareddy District Telangana, 509223, India",인도,2024-04-03,,,정상,,v0.0.0/2024,
 신물질,수258-18-ND(A),바리시티닙,주식회사토루,Natco Pharma Limited,"Chemical Division Mekaguda Village, Nandigama Mandal Rangareddy District Telangana, 509223, India",인도,2024-05-31,2025-12-02,,취하,2025-12-02,v0.0.0/2024,
-신물질,수258-19-ND,라코사미드,(주)파마피아,Emnar Pharma Pvt Ltd,"Unit-II, Plot No. 15, Jawaharlal Nehru Pharma City, Tadi (Village), Parawada Mandal, Anakapilli District-531019, Andhra Pradesh, India.",인도,2024-05-16,,,정상,,v0.0.0/2024,
+신물질,수258-19-ND,라코사미드,(주)파마피아,Emnar Pharma Pvt Ltd,"Unit-II, Plot No. 15, Jawaharlal Nehru Pharma City, Tadi (Village), Parawada Mandal, Anakapilli District-531019, Andhra Pradesh, India.",인도,2024-05-16,,2026,정상,,v0.0.1/2026,
 신물질,수258-2-ND,로플루밀라스트,(주)파마피아,MSN Laboratories Private Limited,"Sy. No. 317, 320, 321, 322, 323, 604 & 605, Rudraram(Village), Patancheru(Mandal), Sangareddy District, Pin code : 502 329, Telangana, India.",인도,2017-04-03,2025-11-28,2026,정상,,v1.3.3/2026,v1.0.0/2021
 신물질,수258-20-ND,실로도신,(주)파마피아,Swati Spentose Private Limited (Unit-I),"Plot No. A-1/2102, 2103 & A-2/2120, Phase III, G.I.D.C, VAPI - 396 195 Dist.- Valsad, Gujarat State India",인도,2024-06-28,,2026,정상,,v0.0.1/2026,
 신물질,수258-21-ND,에독사반토실산염수화물,(주)파마피아,Ami Lifesciences Pvt. Ltd.,"Block No. 82/B, ECP Road, At & Post. Karakhadi-391 450, Taluka:Padra, Dist.Vadodara, Gujarat, India",인도,2024-07-25,2025-12-15,,정상,,v0.2.0/2025,
@@ -9227,7 +9228,7 @@
 신물질,수4766-4-ND,프레가발린,리후헬스케어(주),"Zhejiang Huahai Pharmaceutical Co., Ltd.","Chuannan, Duqiao, Linhai, Zhejiang, 317016, China",중국,2013-06-14,2025-08-26,2026,정상,,v1.2.3/2026,v1.2.2/2025
 신물질,수4766-4-ND(3),프레가발린,(주)국전,"Zhejiang Huahai Pharmaceutical Co., Ltd.","Chuannan, Duqiao, Linhai, Zhejiang, 317016, China",중국,2017-01-17,2021-03-15,2023,정상,,,
 신물질,수4766-4-ND(4),프레가발린,태왕물산(주),"Zhejiang Huahai Pharmaceutical Co., Ltd.","Chuannan, Duqiao, Linhai, Zhejiang 317016",중국,2017-08-03,,,정상,,,
-신물질,수4766-4-ND(5),프레가발린,삼익제약(주),"Zhejiang Huahai Pharmaceutical Co., Ltd.","Chuannan, Duqiao, Linhai, Zhejiang, China",중국,2019-03-05,2022-09-02,2025,정상,,,
+신물질,수4766-4-ND(5),프레가발린,삼익제약(주),"Zhejiang Huahai Pharmaceutical Co., Ltd.","Chuannan, Duqiao, Linhai, Zhejiang, China",중국,2019-03-05,2022-09-02,2026,정상,,,
 신물질,수4766-4-ND(6),프레가발린,(주)다산제약,"Zhejiang Huahai Pharmaceutical Co., Ltd.","Chuannan, Duqiao, Linhai, Zhejiang, 317016, China",중국,2025-05-09,,2026,정상,,,
 신물질,수4766-6-ND,타이제사이클린,리후헬스케어(주),"Zhejiang Hisun Pharmaceutical Co., Ltd.","No.56, Binhai Road, Jiaojiang District, Taizhou city, Zhejiang China",중국,2015-11-20,2024-05-30,2022,정상,,v1.1.1/2024,v1.0.0/2021
 신물질,수4766-6-ND(1),타이제사이클린,(주)펜믹스,"Zhejiang Hisun Pharmaceutical Co., Ltd.","No.56, Binhai Road, Jiaojiang District, Taizhou city, Zhejiang China",중국,2016-01-25,2016-06-09,,정상,,v1.0.0/2021,
@@ -9289,8 +9290,8 @@
 신물질,수497-1-ND,미라베그론,(주)유엔유에스티,Lupin Limited,"Block No.21, Dabhasa, Tal-Padra City : Dabhasa-391 440, Dist : Vadodara, Gujarat State India",인도,2018-10-28,2018-11-26,,정상,,v1.0.0/2021,v1.0.0/2021
 신물질,수497-1-ND(1),미라베그론,(주)마성엘에스,Lupin Limited,"Block No.21, Dabhasa, Tal-Padra City : Dabhasa-391 440, Dist : Vadodara, Gujarat State India",인도,2021-06-01,,,정상,,,
 신물질,수5-1-ND,레미펜타닐염산염,삼응산업(주),Macfarlan Smith Ltd.,"10 Wheatfield Road, Edinburgh, EH11 2QA, United Kingdom",영국,2014-09-02,2020-04-09,2026,정상,,v1.0.1/2026,v1.0.0/2021
-신물질,수5-1-ND(1),레미펜타닐염산염,백수의약(주),Macfarlan Smith Ltd.,"10 Wheatfield Road, Edinburgh, EH11 2QA, United Kingdom",영국,2014-09-02,2020-04-09,2018,정상,,v1.0.0/2021,
 신물질,수5-1-ND(2),레미펜타닐염산염,노사케미컬(주),Macfarlan Smith Ltd.,"10 Wheatfield Road, Edinburgh, EH11 2QA, United Kingdom",영국,2014-09-02,2020-04-09,2018,정상,,v1.0.0/2021,
+신물질,수5-1-ND(A),레미펜타닐염산염,백수의약(주),Macfarlan Smith Ltd.,"10 Wheatfield Road, Edinburgh, EH11 2QA, United Kingdom",영국,2014-09-02,2020-04-09,2026,정상,,v1.0.1/2026,v1.0.0/2021
 신물질,수50-1-ND,아고멜라틴,㈜하이플,Symed Labs Limited,"UNIT-II, Plot No. 25/B, Phase-III, IDA, Jeedimetla (Village), Quthbullapur (Mandal), Medchal-Malkajgiri (Dist) – 500 055 Telangana, INDIA.",인도,2016-12-02,2024-04-11,2021,정상,,v1.1.0/2024,v1.0.0/2021
 신물질,수50-1-ND(1),아고멜라틴,(주)파마피아,Symed Labs Limited,"Plot No.25/B, Phase-III, I.D.A. Jeedimetla Hyderabad-500 055, Telangana State, India",인도,2021-04-16,,,정상,,,
 신물질,수5097-1-ND,펠라고니움시도이데스,(주)성일바이오엑스,(주)성일바이오엑스,경기도 화성시 마도면 마도로 775,대한민국,2011-09-16,,2025,정상,,v1.0.2/2025,v1.0.0/2021
@@ -9391,6 +9392,7 @@
 신물질,수5556-6-ND,벤다무스틴염산염,(주)성진엑심,Heraeus Precious Metals GmbH & Co. KG,"Heraeusstraße 12-14 63450 Hanau, Germany",독일,2016-12-22,2024-12-12,2026,정상,,v1.3.2/2026,v1.2.0/2023
 신물질,수5556-6-ND(1),벤다무스틴염산염,(주)삼양바이오팜,Heraeus Precious Metals GmbH & Co. KG,"Heraeusstrße 12-14, 63450 Hanau, Germany",독일,2020-06-02,2025-12-16,2026,정상,,,
 신물질,수556-3-ND,클라스코테론,현대약품(주),Curia Spain S.A.U,"Parque Tecnologico de Boecillo. Parcela 105, Boecillo, 47151, Valladolid, Espana, Spain",스페인,2025-09-29,2026-10-28,,정상,,v1.1.0/2026,v1.0.0/2025
+신물질,수556-4-ND,미페프리스톤(미분화),현대약품(주),Curia Spain S.A.U,"Parcela 105, Lugar Parque Tecnologico, Boecillo, Valladolid, 47151, Spain",스페인,2026-12-09,,,정상,,v.1.0.0/2026,v.1.0.0/2026
 신물질,수5616-1-ND,이반드론산나트륨,(주)엔지켐생명과학,NATCO PHARMA LIMITED,"Chemical Division, MEKAGUDA VILLAGE, KOTHUR MANDAL, MAHABOOBNAGAR DISTRICT ANDHRA PRADESH, INDIA",인도,2011-06-15,,2014,정상,,v1.0.0/2021,v1.0.0/2021
 신물질,수5616-1-ND(1),이반드론산나트륨,알보젠코리아(주),NATCO PHARMA LIMITED,"Mekaguda Village, Kothur (Mandal) Mahaboobnagar district Telangana, India(Pin: 509 223)",인도,2013-03-06,2023-09-07,2019,정상,,v1.0.0/2021,
 신물질,수5643-1-ND,기메라실,(주)삼풍파마켐,Qilu Pharmaceutical Co. Ltd,"No. 23999 Gong Ye Bei Road, Jinan, Shandong Province, P.R.China Post code: 250100",중국,2013-01-04,,2022,정상,,v1.0.1/2022,v1.0.0/2021
