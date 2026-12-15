@@ -66,18 +66,18 @@ def _ymd(v):
     return v[:8] if len(v) >= 8 else ""
 
 
-def _join(lst, key):
+def _join(lst, key, sep=", ", dedupe=True):
     out = []
     for r in lst:
         x = " ".join(str(r.get(key) or "").split())
-        if x and x not in out:
+        if x and (not dedupe or x not in out):
             out.append(x)
-    return ", ".join(out)
+    return sep.join(out)
 
 
 MAP = {
     "CLNC_TEST_SN": lambda d: d["_seq"],
-    "ADDR": lambda d: d["r"].get("bossAddr", ""),
+    "ADDR": lambda d: " ".join((d["r"].get("bossAddr") or "").split()[:2]),   # 시트는 '시·도 시·군·구'까지만
     "ORGN_DEV_BSSH_NM": lambda d: d["r"].get("firstDevEntpName", ""),
     "ORGN_DEV_NATN_CD_NM": lambda d: d["r"].get("firstDevCountryCode", ""),
     "HIST_REG_DT": lambda d: _ymd(d["r"].get("updateTs")),
@@ -88,15 +88,16 @@ MAP = {
     "CLST_PRPOS_CD_NM": lambda d: d["r"].get("clinicExamCode", ""),
     "DMINT_DIVS_CD_NM": lambda d: d["r"].get("domesticGbName", ""),
     "CLNC_TEST_DTL_CD_NM": lambda d: d["r"].get("clinicExamDetailCodeName", ""),
-    "TRGT_DISS_CD_NM": lambda d: DISS_SEED.get(d["r"].get("targetDiseaseCode", ""), ""),
+    "TRGT_DISS_CD_NM": lambda d: DISS_SEED.get(d["r"].get("targetDiseaseCode", ""), d["r"].get("targetDiseaseCode", "")),
     "TRGT_DISS_NM": lambda d: d["r"].get("targetDisease", ""),
     "PRDT_NM": lambda d: d["r"].get("prductName", ""),
     "GNRL_CD_NM": lambda d: d["r"].get("genName", ""),
     "COMP_DRUG_YN": lambda d: d["r"].get("compDrugYn", ""),
     "FRST_INDV_TRGT_IVSGT_YN": lambda d: d["r"].get("firstPersonTargetStudyYn", ""),
     "PLCB_YN": lambda d: d["r"].get("placeboYn", ""),
-    "COMP_DRUG_NM": lambda d: _join(d["ds"].get("compDrugList", []), "commonIem1"),
-    "SHAPE_CD": lambda d: _join(d["ds"].get("formCodeList", []), "commonIem1Name"),
+    "COMP_DRUG_NM": lambda d: _join(d["ds"].get("compDrugList", []), "commonIem1", ","),
+    "SHAPE_CD": lambda d: _join(d["ds"].get("formCodeList", []), "commonIem1Name", ",", dedupe=False),
+    "STATUS": lambda d: d.get("_status", ""),
     "CLINIC_STEP_NM": lambda d: d["r"].get("clinicStepName", ""),
     "CLINIC_TYPE_CD_NM": lambda d: d["r"].get("clinicTypeCodeName", ""),
     "CLINICAL_PERIOD": lambda d: d["r"].get("clinicalPeriod", ""),
@@ -149,8 +150,10 @@ def list_rows(since, end):
             if not m:
                 continue
             qs = {k: v[0] for k, v in parse_qs(urlsplit(unescape(m.group(1))).query).items()}
+            cells = [clean(t) for t in TD.findall(tr)]
+            st = next((c.replace("진행현황", "").strip() for c in cells if c.startswith("진행현황")), "")
             out.append({"seq": qs.get("clinicExamSeq", ""), "no": qs.get("clinicExamNo", ""), "href": unescape(m.group(1)),
-                        "cells": [clean(t) for t in TD.findall(tr)]})
+                        "cells": cells, "status": st})
             got += 1
         if not got:
             break
@@ -163,10 +166,9 @@ def detail(item):
     body = REQ % "".join(f'<Parameter id="{k}">{v}</Parameter>'
                          for k, v in {"clinicExamSeq": item["seq"], "clinicExamNo": item["no"]}.items())
     last = None
-    for i in range(3):
+    for i in range(4):
         try:
-            if i == 0:
-                S.get(BASE + item["href"], timeout=60)      # 세션
+            S.get(BASE + item["href"], timeout=60)          # 세션 (매번 다시 연다)
             r = S.post(BASE + "/ext/CCAAK02F010/clinicExamPlanReport?_nex_path=CCAAK02F010",
                        data=body.encode("utf-8"), timeout=90, headers={"Content-Type": "text/xml; charset=UTF-8"})
             root = ET.fromstring(r.content)
@@ -176,11 +178,12 @@ def detail(item):
                                    for row in d.iter(NS + "Row")]
             rep = (ds.get("clinicExamPlanReport") or [{}])[0]
             if rep.get("approvalDt"):
-                return {"_seq": item["seq"], "r": rep, "ds": ds}
-            last = "빈 응답"
+                return {"_seq": item["seq"], "r": rep, "ds": ds, "_status": item.get("status", "")}
+            msg = " ".join(f"{p.get('id')}={p.text}" for p in root.iter(NS + "Parameter"))
+            last = f"빈 응답 (HTTP {r.status_code} · {msg[:160]} · 표 {[k for k, v in ds.items() if v]})"
         except Exception as e:  # noqa: BLE001
             last = str(e)[:120]
-        time.sleep(4 * (i + 1))
+        time.sleep(6 * (i + 1))
     print(f"  상세 실패 {item['seq']}: {last}")
     return None
 
@@ -234,7 +237,12 @@ def main():
 
     # ── 대조: 시트에 이미 있는 것으로 항목이 같게 나오는지
     step = max(1, len(old) // max(1, CHECK_N))
-    chk = [d for d in (detail(x) for x in old[::step][:CHECK_N]) if d]
+    chk = []
+    for x in old[::step][:CHECK_N]:
+        d = detail(x)
+        if d:
+            chk.append(d)
+        time.sleep(1.5)
     pairs = defaultdict(Counter)
     for d in chk:
         pairs[d["r"].get("targetDiseaseCode", "")][sheet[d["_seq"]].get("TRGT_DISS_CD_NM", "")] += 1
@@ -289,7 +297,7 @@ def main():
         if not d:
             continue
         rows.append([MAP[c](d) if c in MAP else "" for c in codes])
-        time.sleep(0.6)
+        time.sleep(1.5)
     print(f"\n덧붙일 줄 {len(rows)}건 (상세 실패 {len(new[:MAX_ADD]) - len(rows)}건)")
     for r in rows[:8]:
         rr = dict(zip(codes, r))
