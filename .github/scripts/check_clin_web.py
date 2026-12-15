@@ -38,8 +38,12 @@ TAG = re.compile(r"<[^>]+>")
 SEQ = re.compile(r"clinicExamSeq=(\d+)")
 
 
+CMT = re.compile(r"<!--.*?-->", re.S)
+LAB = re.compile(r'<span[^>]*class="[^"]*(?:tit|label|th)[^"]*"[^>]*>.*?</span>', re.S)
+
+
 def clean(x):
-    return " ".join(unescape(TAG.sub(" ", x)).split())
+    return " ".join(unescape(TAG.sub(" ", CMT.sub("", x))).split())
 
 
 rows, page, total = [], 1, None
@@ -53,12 +57,12 @@ while page <= 60:
         total = m.group(1) if m else "?"
         print(f"\n목록 {SINCE}~{END} (단계 조건 없음) · HTTP {r.status_code} · 화면 총 {total}건")
     got = 0
-    for tr in TR.findall(html):
+    for tr in TR.findall(CMT.sub("", html)):
         m = SEQ.search(tr)
         if not m:
             continue
         tds = [clean(t) for t in TD.findall(tr)]
-        rows.append((m.group(1), tds, re.search(r'href="([^"]*clinicExamSeq[^"]*)"', tr).group(1)))
+        rows.append((m.group(1), tds, (re.search(r'href="([^"]*nexacroPageOpen[^"]*)"', tr) or re.search(r'href="([^"]*clinicExamSeq[^"]*)"', tr)).group(1)))
         got += 1
     if not got:
         break
@@ -79,42 +83,31 @@ for s, t, _ in both:
     r0 = sh[sh[sncol].astype(str) == s].iloc[0]
     print(f"  대조 {s}: 화면 제품명 '{t[3][:30]}' / 시트 '{str(r0['제품명'])[:30]}' · 화면 승인일 {t[-1]} / 시트 {str(r0['CLST_APRV_DT'])[:10]}")
 
-# 상세: 내부 요청과 응답
-from playwright.sync_api import sync_playwright  # noqa: E402
+# 상세: getItem 주소(서버가 그려 주는 화면)로 받아 본다
+from urllib.parse import parse_qs, urlsplit  # noqa: E402
 
+TH = re.compile(r"<th[^>]*>(.*?)</th>\s*<td[^>]*>(.*?)</td>", re.S)
+DT = re.compile(r"<dt[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>", re.S)
 new = [x for x in rows if x[0] not in have][:ND]
-with sync_playwright() as p:
-    br = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
-    pg = br.new_context(viewport={"width": 1500, "height": 2600}, locale="ko-KR").new_page()
-    logs = []
-
-    def on_resp(resp):
+for s_, t, href in new:
+    qs = {k: v[0] for k, v in parse_qs(urlsplit(unescape(href)).query).items()}
+    keep = {k: qs[k] for k in ("clinicExamSeq", "clinicExamNo", "receiptNo", "approvalDt") if k in qs}
+    print(f"\n===== 상세 {s_} · 원래 링크 {unescape(href)[:150]}")
+    for path in ("/pbp/CCBBC01/getItem", "/pbp/CCBBC01/getItemDetail"):
         try:
-            rq = resp.request
-            if rq.resource_type not in ("xhr", "fetch") or "nedrug" not in resp.url:
-                return
-            body = resp.text()
-            logs.append((rq.method, resp.url, (rq.post_data or "")[:600], body))
+            r = S.get(BASE + path + "?" + urlencode(keep), timeout=90)
         except Exception as e:  # noqa: BLE001
-            logs.append(("?", resp.url, "", f"(응답 못 읽음 {e})"))
-
-    pg.on("response", on_resp)
-    for s, t, href in new:
-        logs.clear()
-        print(f"\n===== 상세 {s} ({t[3][:30]}) {href[:160]}")
-        try:
-            pg.goto(BASE + unescape(href), wait_until="networkidle", timeout=90_000)
-        except Exception as e:  # noqa: BLE001
-            print("  열기 지연:", str(e)[:120])
-        time.sleep(6)
-        for m, u, pd_, body in logs:
-            print(f"  [{m}] {u[:200]}")
-            if pd_:
-                print("     보낸값:", pd_.replace("\n", " ")[:600])
-            b = body.replace("\x1e", " ¦ ").replace("\x1f", " · ")
-            print("     응답길이", len(body), "앞부분:", b[:1500].replace("\n", " "))
-            for key in ["성분", "INGR", "GNRL", "원개발", "ORGN", "대상질환", "DISS", s]:
-                if key in body:
-                    i = body.find(key)
-                    print(f"     '{key}' 주변:", b[max(0, i - 150):i + 250].replace("\n", " "))
-    br.close()
+            print(f"  {path}: 실패 {e}")
+            continue
+        h = CMT.sub("", r.text)
+        pairs = [(clean(a), clean(b)) for a, b in TH.findall(h)] + [(clean(a), clean(b)) for a, b in DT.findall(h)]
+        print(f"  {path}: HTTP {r.status_code} · 길이 {len(h)} · 항목 {len(pairs)}")
+        for a, b in pairs[:80]:
+            print(f"     {a[:30]} = {b[:140]}")
+        if not pairs:
+            body = clean(h)
+            k = body.find("성분")
+            print("     본문 일부:", body[max(0, k - 300):k + 900] if k >= 0 else body[:900])
+        if pairs:
+            break
+    time.sleep(1)
