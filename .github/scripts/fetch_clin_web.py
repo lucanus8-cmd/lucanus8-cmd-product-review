@@ -124,15 +124,18 @@ def norm(v):
 
 
 def get(url, **kw):
-    for i in range(4):
+    last = ""
+    for i in range(5):
         try:
             r = S.get(url, timeout=90, **kw)
             if r.status_code == 200:
                 return r
-        except requests.RequestException:
-            pass
-        time.sleep(5 * (i + 1))
-    raise RuntimeError("목록 받기 실패: " + url[:120])
+            last = f"HTTP {r.status_code}"
+        except requests.RequestException as e:
+            last = str(e)[:160]
+        print(f"  목록 다시 시도 {i + 1}: {last}")
+        time.sleep(20 * (i + 1))
+    raise RuntimeError(f"목록 받기 실패 ({last}): " + url[:120])
 
 
 def list_rows(since, end):
