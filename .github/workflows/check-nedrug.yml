@@ -1120,5 +1120,5 @@ jobs:
           SINCE: ${{ inputs.words }}
           DETAIL: ${{ inputs.detail }}
         run: |
-          python -m pip install --quiet pandas google-api-python-client google-auth
+          python -m pip install --quiet pandas google-api-python-client google-auth requests
           python .github/scripts/check_clin_web.py
