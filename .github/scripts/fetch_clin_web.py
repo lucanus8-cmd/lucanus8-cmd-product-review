@@ -324,11 +324,22 @@ def main():
         print("그사이 다른 수집이 넣어서 덧붙일 것 없음")
         return 0
     safe = [[("'" + v) if isinstance(v, str) and v[:1] in "=+-@" else v for v in r] for r in rows]
-    res = gsheet._call(api.spreadsheets().values().append(
-        spreadsheetId=SID, range=f"'{TAB}'!A1", valueInputOption="USER_ENTERED", insertDataOption="INSERT_ROWS",
-        body={"values": safe}))
+    print("쓰는 계정:", gsheet.account_email())
+    try:
+        res = _append(api, safe)
+    except Exception as e:  # noqa: BLE001
+        if "403" in str(e):
+            print("시트 편집 권한이 없음 → 위 계정을 '식약처_임상시험' 시트의 편집자로 추가해야 함. 시트는 그대로.")
+            return 1
+        raise
     print("시트에 덧붙임:", res.get("updates", {}).get("updatedRange"), "·", res.get("updates", {}).get("updatedRows"), "줄")
     return 0
+
+
+def _append(api, safe):
+    return gsheet._call(api.spreadsheets().values().append(
+        spreadsheetId=SID, range=f"'{TAB}'!A1", valueInputOption="USER_ENTERED", insertDataOption="INSERT_ROWS",
+        body={"values": safe}), tries=1)   # 다시 보내면 두 번 붙을 수 있어 한 번만
 
 
 def _col(i):
