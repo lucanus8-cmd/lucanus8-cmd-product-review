@@ -1112,3 +1112,13 @@ jobs:
         run: |
           python -m pip install --quiet pandas google-api-python-client google-auth
           python .github/scripts/check_clin_sheet.py
+
+      - name: 의약품안전나라 화면에서 최근 임상시험 승인분 읽기 (읽기만, 시트에 쓰지 않음)
+        if: inputs.what == 'clinweb'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          SINCE: ${{ inputs.words }}
+          DETAIL: ${{ inputs.detail }}
+        run: |
+          python -m pip install --quiet pandas google-api-python-client google-auth
+          python .github/scripts/check_clin_web.py
