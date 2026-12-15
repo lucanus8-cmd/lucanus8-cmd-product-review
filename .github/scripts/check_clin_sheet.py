@@ -50,3 +50,13 @@ if len(dup):
     keep = [c for c in [sn, ap, hist, col("CLNC_TEST_TITLE")] if c]
     print("\n중복 예시:")
     print(ex[keep].to_string(max_colwidth=40))
+
+print("\n=== 항목별 줄 수 (새 API에서 빠진 1,300건이 어느 종류인지 보려고) ===")
+for code in ["CLINIC_STEP_NM", "CLST_PRPOS_CD_NM", "DMINT_DIVS_CD_NM", "CLNC_TEST_DTL_CD_NM", "STATUS", "CLINIC_TYPE_CD_NM"]:
+    c = col(code)
+    if c:
+        print(f"\n[{code}]")
+        print(d[c].astype(str).str.strip().replace("", "(빈칸)").value_counts().head(15).to_string())
+t = d[col("CLNC_TEST_TITLE")].astype(str)
+print("\n제목에 '생물학적 동등성'·'생동' 포함:", int(t.str.contains("생물학적 ?동등성|생동", regex=True).sum()))
+print("제목에 '비교용출'·'가교' 포함:", int(t.str.contains("가교", regex=True).sum()))
