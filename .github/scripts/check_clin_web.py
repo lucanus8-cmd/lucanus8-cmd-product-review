@@ -83,31 +83,45 @@ for s, t, _ in both:
     r0 = sh[sh[sncol].astype(str) == s].iloc[0]
     print(f"  대조 {s}: 화면 제품명 '{t[3][:30]}' / 시트 '{str(r0['제품명'])[:30]}' · 화면 승인일 {t[-1]} / 시트 {str(r0['CLST_APRV_DT'])[:10]}")
 
-# 상세: getItem 주소(서버가 그려 주는 화면)로 받아 본다
-from urllib.parse import parse_qs, urlsplit  # noqa: E402
+# 상세: 넥사크로 화면이 내부에서 부르는 주소와 응답
+from playwright.sync_api import sync_playwright  # noqa: E402
 
-TH = re.compile(r"<th[^>]*>(.*?)</th>\s*<td[^>]*>(.*?)</td>", re.S)
-DT = re.compile(r"<dt[^>]*>(.*?)</dt>\s*<dd[^>]*>(.*?)</dd>", re.S)
 new = [x for x in rows if x[0] not in have][:ND]
-for s_, t, href in new:
-    qs = {k: v[0] for k, v in parse_qs(urlsplit(unescape(href)).query).items()}
-    keep = {k: qs[k] for k in ("clinicExamSeq", "clinicExamNo", "receiptNo", "approvalDt") if k in qs}
-    print(f"\n===== 상세 {s_} · 원래 링크 {unescape(href)[:150]}")
-    for path in ("/pbp/CCBBC01/getItem", "/pbp/CCBBC01/getItemDetail"):
+with sync_playwright() as p:
+    br = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH") or None)
+    pg = br.new_context(viewport={"width": 1500, "height": 2600}, locale="ko-KR").new_page()
+    logs = []
+
+    def on_resp(resp):
+        rq = resp.request
+        if rq.resource_type not in ("xhr", "fetch", "document"):
+            return
         try:
-            r = S.get(BASE + path + "?" + urlencode(keep), timeout=90)
+            body = resp.text() if rq.resource_type != "document" else ""
         except Exception as e:  # noqa: BLE001
-            print(f"  {path}: 실패 {e}")
-            continue
-        h = CMT.sub("", r.text)
-        pairs = [(clean(a), clean(b)) for a, b in TH.findall(h)] + [(clean(a), clean(b)) for a, b in DT.findall(h)]
-        print(f"  {path}: HTTP {r.status_code} · 길이 {len(h)} · 항목 {len(pairs)}")
-        for a, b in pairs[:80]:
-            print(f"     {a[:30]} = {b[:140]}")
-        if not pairs:
-            body = clean(h)
-            k = body.find("성분")
-            print("     본문 일부:", body[max(0, k - 300):k + 900] if k >= 0 else body[:900])
-        if pairs:
-            break
-    time.sleep(1)
+            body = f"(응답 못 읽음 {e})"
+        logs.append((rq.method, rq.resource_type, resp.status, resp.url, (rq.post_data or "")[:800], body))
+
+    pg.on("response", on_resp)
+    for s_, t, href in new:
+        logs.clear()
+        print(f"\n===== 상세 {s_}")
+        try:
+            pg.goto(BASE + unescape(href), wait_until="networkidle", timeout=120_000)
+        except Exception as e:  # noqa: BLE001
+            print("  열기 지연:", str(e)[:150])
+        time.sleep(8)
+        for m, rt, st, u, pd_, body in logs:
+            if u.endswith((".js", ".css", ".png", ".gif", ".xfdl.js")):
+                continue
+            print(f"  [{m} {rt} {st}] {u[:220]}")
+            if pd_:
+                print("     보낸값:", pd_.replace("\n", " ").replace("\x1e", " ¦ ").replace("\x1f", " · ")[:800])
+            if body:
+                b = body.replace("\x1e", " ¦ ").replace("\x1f", " · ").replace("\n", " ")
+                print("     응답길이", len(body), "앞:", b[:700])
+                for key in ["성분", "원개발", "대상질환", "질환", s_]:
+                    if key in body:
+                        k = b.find(key)
+                        print(f"     '{key}' 주변:", b[max(0, k - 200):k + 400])
+    br.close()
