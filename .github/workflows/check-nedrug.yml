@@ -1133,3 +1133,12 @@ jobs:
         run: |
           python -m pip install --quiet google-api-python-client google-auth requests
           python .github/scripts/fetch_clin_web.py
+
+      - name: 임상시험 상세 실패 건 화면으로 열어 보기 (읽기만)
+        if: inputs.what == 'clinfail'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          SEQS: ${{ inputs.words }}
+        run: |
+          python -m pip install --quiet google-api-python-client google-auth requests
+          python .github/scripts/check_clin_fail.py
