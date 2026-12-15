@@ -34,7 +34,7 @@ SID = "1iFPo8V-JLFQEkFgkfAH2l8-FtUEia0on6Q8OjtPr6sE"
 TAB = "임상시험"
 DAYS = int(os.environ.get("DAYS") or "30")          # 새 승인분을 찾을 기간
 CHECK_DAYS = int(os.environ.get("CHECK_DAYS") or "60")  # 대조용으로 볼 기간 (시트에 이미 있는 것)
-CHECK_N = int(os.environ.get("CHECK_N") or "40")       # 대조할 건수
+CHECK_N = int(os.environ.get("CHECK_N") or "25")       # 대조할 건수
 WRITE = os.environ.get("WRITE") == "1"
 MAX_ADD = int(os.environ.get("MAX_ADD") or "400")
 DUMP = os.environ.get("DUMP") == "1"                # 상세 항목 전부 찍기(처음 맞출 때만)
@@ -184,6 +184,8 @@ def detail(item):
                 return {"_seq": item["seq"], "r": rep, "ds": ds, "_status": item.get("status", "")}
             msg = " ".join(f"{p.get('id')}={p.text}" for p in root.iter(NS + "Parameter"))
             last = f"빈 응답 (HTTP {r.status_code} · {msg[:160]} · 표 {[k for k, v in ds.items() if v]})"
+            if "ErrorCode=999" in msg:      # 식약처 화면에서도 상세가 안 나오는 건 — 다시 해도 같다. 다음 날 다시 시도.
+                break
         except Exception as e:  # noqa: BLE001
             last = str(e)[:120]
         time.sleep(6 * (i + 1))

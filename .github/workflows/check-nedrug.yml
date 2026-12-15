@@ -33,7 +33,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.what == 'jpind' && 200 || inputs.what == 'eebuild' && 340 || inputs.what == 'v2all' && 150 || inputs.what == 'v2salesdb' && 90 || inputs.what == 'v2realflow' && 120 || inputs.what == 'keytest' && 120 || inputs.what == 'keyflow' && 150 || inputs.what == 'rdtest' && 90 || 45 }}
+    timeout-minutes: ${{ inputs.what == 'jpind' && 200 || inputs.what == 'eebuild' && 340 || inputs.what == 'v2all' && 150 || inputs.what == 'v2salesdb' && 90 || inputs.what == 'v2realflow' && 120 || inputs.what == 'keytest' && 120 || inputs.what == 'keyflow' && 150 || inputs.what == 'rdtest' && 90 || inputs.what == 'clinfetch' && 90 || 45 }}
     steps:
       - uses: actions/checkout@v4
 
