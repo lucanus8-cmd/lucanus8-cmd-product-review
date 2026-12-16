@@ -8,7 +8,7 @@ name: fetch-clinweb
 
 on:
   schedule:
-    - cron: "11 19 * * *"   # 매일 한국시간 새벽 4시 11분 (사이트가 새벽 5시 이후 임상 자료를 새로 만들기 전에)
+    - cron: "23 21 * * *"   # 매일 한국시간 아침 6시 23분 (Apps Script 새벽 5시 API 수집이 끝난 뒤. 수집 중인 시트에 겹쳐 쓰지 않게)
   workflow_dispatch:
     inputs:
       write:
