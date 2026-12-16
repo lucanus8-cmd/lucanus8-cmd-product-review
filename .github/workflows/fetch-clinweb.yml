@@ -1,0 +1,46 @@
+# 식약처 임상시험 공공데이터 API가 2026-12-02 이후 승인분을 주지 않아(식약처 쪽 문제),
+# 의약품안전나라 '임상시험정보검색' 화면(공개 자료)에서 최근 30일 승인분을 읽어
+# '식약처_임상시험' 구글 시트의 '임상시험' 탭에 '없는 일련번호만' 맨 아래에 덧붙인다.
+# - 기존 줄은 고치지 않는다. 쓰기 전에 시트에 이미 있는 승인분으로 값이 같게 나오는지 대조하고, 핵심 열이 안 맞으면 쓰지 않는다.
+# - 식약처 화면이 상세를 못 주는 건(오류 999)은 건너뛰고 다음 날 다시 시도한다.
+# - 사이트 코드는 건드리지 않는다. 매출 자료는 읽지도 적지도 않는다.
+name: fetch-clinweb
+
+on:
+  schedule:
+    - cron: "41 21 * * *"   # 매일 한국시간 아침 6시 41분 (Apps Script 아침 수집 뒤)
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "1 이면 시트에 덧붙인다 (0 이면 읽기·대조만)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fetch-clinweb
+  cancel-in-progress: false
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 준비
+        run: python -m pip install --quiet google-api-python-client google-auth requests==2.32.3
+
+      - name: 임상시험 새 승인분 받아 시트에 덧붙이기
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          WRITE: ${{ github.event_name == 'schedule' && '1' || inputs.write }}
+          DAYS: "30"
+          CHECK_N: "12"
+        run: python .github/scripts/fetch_clin_web.py
