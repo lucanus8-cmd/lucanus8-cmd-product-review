@@ -1,9 +1,9 @@
 {
  "kind": "dataprotect",
- "fetched_at": "2026-12-16 00:00 KST",
+ "fetched_at": "2026-12-16 18:14 KST",
  "source": "https://nedrug.mfds.go.kr/pbp/CCBAQ04/getList",
- "rows": 760,
- "site_total": 760,
+ "rows": 759,
+ "site_total": 759,
  "columns": [
   "품목기준코드",
   "제품명",
@@ -21,7 +21,7 @@
   "2026-12-15"
  ],
  "자료보호 시작일_연도별": {
-  "2021": 44,
+  "2021": 43,
   "2022": 51,
   "2023": 72,
   "2024": 63,
