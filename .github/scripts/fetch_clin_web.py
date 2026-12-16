@@ -34,7 +34,8 @@ SID = "1iFPo8V-JLFQEkFgkfAH2l8-FtUEia0on6Q8OjtPr6sE"
 TAB = "임상시험"
 DAYS = int(os.environ.get("DAYS") or "30")          # 새 승인분을 찾을 기간
 CHECK_DAYS = int(os.environ.get("CHECK_DAYS") or "60")  # 대조용으로 볼 기간 (시트에 이미 있는 것)
-CHECK_N = int(os.environ.get("CHECK_N") or "25")       # 대조할 건수
+CHECK_N = int(os.environ.get("CHECK_N") or "25")
+FILL_DAYS = int(os.environ.get("FILL_DAYS") or "90")  # 목록 값만 넣은 줄을 이 기간 동안 매일 다시 채워 본다       # 대조할 건수
 WRITE = os.environ.get("WRITE") == "1"
 MAX_ADD = int(os.environ.get("MAX_ADD") or "400")
 DUMP = os.environ.get("DUMP") == "1"                # 상세 항목 전부 찍기(처음 맞출 때만)
@@ -110,6 +111,25 @@ MAP = {
     "DOSAGE_TERM_TS": lambda d: d["r"].get("dosageTermTs", ""),
     "CLST_MTH_INFO": lambda d: d["r"].get("clinicExamMethod", ""),
 }
+# 목록 화면 칸 이름 (긴 것부터 — '임상시험 제목'이 '임상시험'보다 먼저)
+LIST_LABELS = ["임상시험 제목", "임상시험 단계", "진행현황", "의뢰자", "제품명", "개발지역", "실시기관", "승인일", "순번"]
+
+
+def partial_row(x, codes):
+    """식약처 상세가 안 열리는 건: 목록 화면에 보이는 값만 채운다(추측해서 채우지 않음)."""
+    f = x["f"]
+    ap = re.sub(r"\D", "", f.get("승인일", ""))
+    v = {"CLNC_TEST_SN": x["seq"], "CLST_APRV_DT": _date(ap), "PRDT_NM": f.get("제품명", ""),
+         "CLNC_TEST_TITLE": f.get("임상시험 제목", ""), "CLINIC_STEP_NM": f.get("임상시험 단계", ""),
+         "DMINT_DIVS_CD_NM": f.get("개발지역", ""), "STATUS": f.get("진행현황", "")}
+    return [v.get(c, "") for c in codes]
+
+
+def is_partial(r):
+    """로봇이 목록 값만으로 넣은 줄인지 (API·상세에서 온 줄은 이력등록일·원개발사·성분명이 있다)."""
+    return not r.get("HIST_REG_DT") and not r.get("ORGN_DEV_BSSH_NM") and not r.get("GNRL_CD_NM")
+
+
 # 이 열들이 대조에서 맞아야 쓴다 (사이트가 쓰는 핵심)
 MUST = ["CLNC_TEST_SN", "CLST_APRV_DT", "PRDT_NM", "GNRL_CD_NM", "CLNC_TEST_TITLE", "CLINIC_STEP_NM",
         "ORGN_DEV_BSSH_NM"]
@@ -154,9 +174,14 @@ def list_rows(since, end):
                 continue
             qs = {k: v[0] for k, v in parse_qs(urlsplit(unescape(m.group(1))).query).items()}
             cells = [clean(t) for t in TD.findall(tr)]
-            st = next((c.replace("진행현황", "").strip() for c in cells if c.startswith("진행현황")), "")
+            f = {}
+            for c in cells:
+                for lab in LIST_LABELS:
+                    if c.startswith(lab + " ") or c == lab:
+                        f[lab] = c[len(lab):].strip()
+                        break
             out.append({"seq": qs.get("clinicExamSeq", ""), "no": qs.get("clinicExamNo", ""), "href": unescape(m.group(1)),
-                        "cells": cells, "status": st})
+                        "cells": cells, "status": f.get("진행현황", ""), "f": f})
             got += 1
         if not got:
             break
@@ -219,25 +244,29 @@ def main():
         print("머리글을 알아볼 수 없음 → 멈춤:", unknown[:10])
         return 1
     isn = codes.index("CLNC_TEST_SN")
-    sheet = {}
-    for r in vals[1:]:
+    sheet, rowno = {}, {}
+    for i, r in enumerate(vals[1:], start=2):
         r = r + [""] * (len(hdr) - len(r))
         if str(r[isn]).strip():
             sheet[str(r[isn]).strip()] = dict(zip(codes, r))
+            rowno[str(r[isn]).strip()] = i
+    partial = {k for k, r in sheet.items() if is_partial(r)}
+    print(f"목록 값만 들어간 줄(상세 채우기 대기): {len(partial)}건")
     have = set(sheet)
     iap = codes.index("CLST_APRV_DT")
     last_ap = max(str(r[iap])[:10] for r in vals[1:] if len(r) > iap and r[iap])
     print(f"일련번호 {len(have)}개 · 마지막 승인일 {last_ap}")
 
     end = date.today()
-    lst = list_rows((end - timedelta(days=max(DAYS, CHECK_DAYS))).isoformat(), end.isoformat())
+    lst = list_rows((end - timedelta(days=max(DAYS, CHECK_DAYS, FILL_DAYS))).isoformat(), end.isoformat())
     print(f"화면 목록 {len(lst)}건")
     if not lst:
         print("화면 목록이 비어 있음 → 멈춤")
         return 1
     cut = (end - timedelta(days=DAYS)).isoformat()
     new = [x for x in lst if x["seq"] not in have and (x["cells"][-1].split()[-1] if x["cells"] else "") >= cut]
-    old = [x for x in lst if x["seq"] in have]
+    old = [x for x in lst if x["seq"] in have and x["seq"] not in partial]
+    fill = [x for x in lst if x["seq"] in partial]
     print(f"시트에 없는 것(최근 {DAYS}일) {len(new)}건 · 시트에 있는 것 {len(old)}건 (대조용 {min(CHECK_N, len(old))}건)")
 
     # ── 대조: 시트에 이미 있는 것으로 항목이 같게 나오는지
@@ -296,14 +325,29 @@ def main():
         return 1 if WRITE else 0
 
     # ── 새 승인분 상세
-    rows = []
+    rows, npart = [], 0
     for x in sorted(new, key=lambda x: x["seq"])[:MAX_ADD]:
         d = detail(x)
-        if not d:
-            continue
-        rows.append([MAP[c](d) if c in MAP else "" for c in codes])
+        if d:
+            rows.append([MAP[c](d) if c in MAP else "" for c in codes])
+        else:
+            pr = partial_row(x, codes)
+            if not pr[codes.index("CLST_APRV_DT")] or not pr[codes.index("PRDT_NM")]:
+                print(f"  목록 값도 부족해 건너뜀 {x['seq']}: {x['f']}")
+                continue
+            rows.append(pr)
+            npart += 1
         time.sleep(1.5)
-    print(f"\n덧붙일 줄 {len(rows)}건 (상세 실패 {len(new[:MAX_ADD]) - len(rows)}건)")
+    print(f"\n덧붙일 줄 {len(rows)}건 (그중 상세가 안 열려 목록 값만 넣는 것 {npart}건)")
+
+    # ── 목록 값만 넣었던 줄: 상세가 열리면 그 줄을 채운다
+    upd = []
+    for x in fill:
+        d = detail(x)
+        if d:
+            upd.append((x["seq"], [MAP[c](d) if c in MAP else "" for c in codes]))
+        time.sleep(1.5)
+    print(f"상세 채우기: 대기 {len(partial)}건 중 목록에 보이는 {len(fill)}건 · 이번에 채울 수 있는 것 {len(upd)}건")
     for r in rows[:8]:
         rr = dict(zip(codes, r))
         print(f"  {rr['CLNC_TEST_SN']} | {rr['CLST_APRV_DT'][:10]} | {rr['CLINIC_STEP_NM']} | {rr['PRDT_NM'][:25]} | "
@@ -312,6 +356,8 @@ def main():
     if not WRITE:
         print("\n읽기만 함 (WRITE=1 일 때만 시트에 씀)")
         return 0
+    if upd:
+        fill_rows(api, codes, isn, rowno, upd)
     if not rows:
         print("덧붙일 것 없음")
         return 0
@@ -334,6 +380,28 @@ def main():
         raise
     print("시트에 덧붙임:", res.get("updates", {}).get("updatedRange"), "·", res.get("updates", {}).get("updatedRows"), "줄")
     return 0
+
+
+def fill_rows(api, codes, isn, rowno, upd):
+    """목록 값만 있던 줄을 상세 값으로 채운다. 쓰기 직전에 그 줄의 일련번호가 그대로인지 확인한다."""
+    last = _col(len(codes) - 1)
+    done = 0
+    for seq, row in upd:
+        n = rowno.get(seq)
+        if not n:
+            continue
+        cur = gsheet._call(api.spreadsheets().values().get(
+            spreadsheetId=SID, range=f"'{TAB}'!A{n}:{last}{n}")).get("values", [[]])
+        cur = (cur[0] if cur else []) + [""] * len(codes)
+        if str(cur[isn]).strip() != seq or not is_partial(dict(zip(codes, cur))):
+            print(f"  채우기 건너뜀 {seq}: {n}번째 줄이 바뀜")
+            continue
+        safe = [("'" + v) if isinstance(v, str) and v[:1] in "=+-@" else v for v in row]
+        gsheet._call(api.spreadsheets().values().update(
+            spreadsheetId=SID, range=f"'{TAB}'!A{n}:{last}{n}", valueInputOption="USER_ENTERED",
+            body={"values": [safe]}), tries=1)
+        done += 1
+    print(f"상세로 채운 줄: {done}건")
 
 
 def _append(api, safe):
