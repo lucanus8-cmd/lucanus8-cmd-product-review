@@ -389,6 +389,59 @@ def _save(df, path, kind="parquet"):
 def _cache_path(name):
     return (SAVED / f"{name}.pkl") if name in ("iqvia", "ubist") else (SD / f"{name}.parquet")
 
+
+# ── 받기 성공·실패 기록 (상태 화면에 보여 주려고) ─────────────────────────────
+# 새로 받기가 실패하면 예전 파일을 그대로 두고 시각만 바꾼다(매시간 재시도 방지).
+# 그래서 파일 시각만 보면 성공한 것처럼 보인다 → 성공 시각은 옆 파일(이름.ok)에 따로 적고,
+# 실패는 이유와 함께 기억해 상태 화면에 '새로 받기 실패 — 예전 자료 사용 중'으로 보여 준다.
+_FAIL = {}      # 이름 → (실패 시각, 이유)  · 이 서버가 켜진 뒤 마지막 실패
+
+
+def _ok_path(name):
+    return _cache_path(name).with_name(f"{name}.ok")
+
+
+def _mark_ok(name):
+    _FAIL.pop(name, None)
+    try:
+        _ok_path(name).write_text(str(time.time()))
+    except Exception:
+        pass
+
+
+def _mark_fail(name, e):
+    try:
+        _FAIL[name] = (time.time(), f"{type(e).__name__}: {str(e)[:200]}")
+    except Exception:
+        pass
+
+
+def fail_info(name):
+    """(실패 시각, 이유) 또는 None."""
+    return _FAIL.get(name)
+
+
+def last_ok(name):
+    """마지막으로 새로 받기에 성공한 시각(UTC 타임스탬프). 모르면 None."""
+    try:
+        return float(_ok_path(name).read_text().strip())
+    except Exception:
+        return None
+
+
+def _fail_note(since):
+    """since 뒤에 실패한 자료를 한 줄로 (없으면 빈 글자)."""
+    try:
+        bad = [(n, v[1]) for n, v in list(_FAIL.items()) if v[0] >= since]
+    except Exception:
+        return ""
+    if not bad:
+        return ""
+    lab = {"approval": "허가", "patent": "특허", "clinical": "임상", "price": "약가", "nego": "공단협상",
+           "iqvia": "매출 IQVIA", "ubist": "매출 UBIST"}
+    return "일부 자료를 새로 받지 못해 예전 자료를 그대로 씁니다 — " + " · ".join(
+        f"{lab.get(n, n)}({why[:80]})" for n, why in bad)
+
 def _last_refresh_deadline(weekly=False):
     """가장 최근에 지나간 '새벽 기준시각'의 UTC 타임스탬프."""
     now = time.time()
@@ -498,6 +551,7 @@ def _take_prebuilt(want, need, drive, rebuilt):
         if need.get(n) and _fetch_prebuilt(n, drive):
             need[n] = False
             rebuilt.append(n)
+            _mark_ok(n)
             for x in PREBUILT_EXTRA.get(n, []):
                 _fetch_prebuilt(x, drive)
 
@@ -552,7 +606,9 @@ def _do_build(include_sales=False, force=False, only=None):
         try:
             fn()
             rebuilt.append(name)
-        except Exception:
+            _mark_ok(name)
+        except Exception as e:
+            _mark_fail(name, e)
             p = _cache_path(name)
             if not p.exists():
                 raise           # 최초 생성 실패는 알려야 함
@@ -663,6 +719,7 @@ def _do_build(include_sales=False, force=False, only=None):
                 p = SD / "nego.parquet"
                 if p.exists():
                     p.touch()   # 스크래핑 실패 → 기존 유지
+                    raise       # 실패 이유를 남긴다(_try 가 기존 파일을 그대로 두고 기록만 한다)
                 else:
                     _save(pd.DataFrame(columns=["연도", "제품명", "회사명", "협상결과", "_nm"]), p)
         _try("nego", _build_nego)
@@ -696,9 +753,10 @@ def _refresh_in_background(include_sales=False, force=False, only=None):
         _BG["running"] = True
 
     def _run():
+        t0 = time.time()
         try:
             _do_build(include_sales=include_sales, force=force, only=only)
-            _BG["done"] = time.time(); _BG["error"] = None
+            _BG["done"] = time.time(); _BG["error"] = (_fail_note(t0) or None)
         except Exception as e:
             _BG["error"] = f"{type(e).__name__}: {e}"
         finally:
@@ -860,11 +918,12 @@ def build_later(names, delay=3.0):
         _BG["running"] = True
 
     def _run():
+        t0 = time.time()
         try:
             if delay:
                 time.sleep(delay)
             _do_build(include_sales=bool(names & WEEKLY), only=names)
-            _BG["done"] = time.time(); _BG["error"] = None
+            _BG["done"] = time.time(); _BG["error"] = (_fail_note(t0) or None)
         except Exception as e:
             _BG["error"] = f"{type(e).__name__}: {e}"
         finally:
