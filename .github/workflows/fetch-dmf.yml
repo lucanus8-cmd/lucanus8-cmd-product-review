@@ -24,7 +24,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 90     # 첫 시도 실패 → 30분 기다림 → 다시 받기까지 들어가게
     steps:
       - uses: actions/checkout@v4
 
@@ -41,6 +41,11 @@ jobs:
           META: out/dmf_meta.json
         run: |
           mkdir -p out
+          # 식약처 사이트가 가끔 잠깐 응답하지 않는다(12-12, 12-18) → 실패하면 30분 뒤 한 번 더 받는다
+          if python .github/scripts/fetch_dmf.py; then exit 0; fi
+          echo "첫 시도 실패 — 30분 뒤 다시 받습니다"
+          rm -f "$OUT" "$META"
+          sleep 1800
           python .github/scripts/fetch_dmf.py
 
       - name: 받은 파일 남기기 (Actions 화면에서 내려받기)
