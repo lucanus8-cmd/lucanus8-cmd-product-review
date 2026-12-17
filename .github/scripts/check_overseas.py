@@ -4,12 +4,15 @@
 순서: A 국내 허가 → B 미국 → C 일본 약가 목록 → D 일본 성분명 영문 대조 → E 세 나라 맞추기
 """
 import csv
+import hashlib
 import io
+import os
 import json
 import re
 import sys
 import time
 import unicodedata
+import urllib.error
 import urllib.parse
 import urllib.request
 import zipfile
@@ -21,10 +24,57 @@ UA = {"User-Agent": "Mozilla/5.0 (product-review feasibility check)"}
 OUT = {}
 
 
+# FDA 서버(api.fda.gov·download.open.fda.gov)는 같은 파일을 짧은 사이에 여러 번 받으면 429(요청이 너무 많음)를 준다.
+#  · 받은 FDA 압축 파일은 FDA_DL_CACHE 폴더에 두고, 같은 실행 안에서 다시 필요하면 그 파일을 쓴다(두 번 받지 않음).
+#  · 429·일시 오류(5xx·연결 끊김)는 기다렸다가 다시 받는다. FDA가 기다릴 시간(Retry-After)을 주면 그대로 따른다.
+# FDA 주소가 아닌 것은 예전과 똑같이 한 번만 받는다.
+FDA_HOSTS = ("https://api.fda.gov/", "https://download.open.fda.gov/")
+FDA_DL_CACHE = os.environ.get("FDA_DL_CACHE", "out/.fda_dl_cache")
+FDA_WAITS = [60, 120, 180, 240]
+
+
+def _fda_cache_path(url):
+    if not url.startswith("https://download.open.fda.gov/"):
+        return None
+    return os.path.join(FDA_DL_CACHE, hashlib.sha1(url.encode("utf-8")).hexdigest() + ".bin")
+
+
 def get(url, timeout=120, data=None, headers=None):
     req = urllib.request.Request(url, data=data, headers={**UA, **(headers or {})})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return r.read()
+    if data is not None or not url.startswith(FDA_HOSTS):
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.read()
+    cp = _fda_cache_path(url)
+    if cp and os.path.exists(cp) and os.path.getsize(cp) > 0:
+        with open(cp, "rb") as f:
+            return f.read()
+    for i in range(len(FDA_WAITS) + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+            break
+        except urllib.error.HTTPError as e:
+            if e.code != 429 and e.code < 500 or i == len(FDA_WAITS):
+                raise
+            ra = (e.headers.get("Retry-After") or "").strip() if e.headers else ""
+            wait = min(int(ra), 600) if ra.isdigit() else FDA_WAITS[i]
+            print(f"   FDA 서버 {e.code} — {wait}초 기다렸다 다시 받기 ({i + 1}/{len(FDA_WAITS)})", flush=True)
+            time.sleep(wait)
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            if i == len(FDA_WAITS):
+                raise
+            print(f"   FDA 연결 문제({type(e).__name__}) — {FDA_WAITS[i]}초 뒤 다시 받기 ({i + 1}/{len(FDA_WAITS)})", flush=True)
+            time.sleep(FDA_WAITS[i])
+    if cp:
+        try:
+            os.makedirs(FDA_DL_CACHE, exist_ok=True)
+            tmp = cp + ".part"
+            with open(tmp, "wb") as f:
+                f.write(body)
+            os.replace(tmp, cp)
+        except OSError as e:
+            print("   FDA 파일 임시 저장 못 함(다음엔 다시 받음):", e, flush=True)
+    return body
 
 
 def head(t):
