@@ -1148,3 +1148,28 @@ jobs:
         env:
           GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
         run: python -c "import sys; sys.path.insert(0, '.github/scripts'); import gsheet; print('로봇 계정:', gsheet.account_email())"
+
+      - name: 사이트와 같은 방식으로 임상 자료 만들어 최근 승인분이 보이는지 (사이트에 쓰지 않음)
+        if: inputs.what == 'clinbuild'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests
+          python - <<'PY'
+          import base64, json, os, sys
+          sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
+          import gsheet
+          os.makedirs(".streamlit", exist_ok=True)
+          open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
+          import bootstrap
+          print("자료 만들기:", bootstrap._do_build(only={"clinical"}, force=True))
+          import pandas as pd
+          d = pd.read_parquet("scout_data/clinical.parquet")
+          print("줄", len(d), "· 승인일 칸 종류", d["CLST_APRV_DT"].dtype)
+          print("12월 승인분:", int(d["CLST_APRV_DT"].astype(str).str.startswith("2026-12").sum()))
+          v = d.sort_values("CLST_APRV_DT", ascending=False)
+          print(v[["임상시험일련번호", "CLST_APRV_DT", "제품명", "성분명", "STATUS"]].head(12).to_string())
+          s = d[d["임상시험일련번호"].astype(str).isin(["202601015", "202601016", "202600965"])]
+          print(s[["임상시험일련번호", "CLST_APRV_DT", "제품명", "성분명"]].to_string())
+          print("승인일 값 예:", d["CLST_APRV_DT"].astype(str).tail(3).tolist(), d["CLST_APRV_DT"].astype(str).head(2).tolist())
+          PY
