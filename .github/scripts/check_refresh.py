@@ -74,3 +74,48 @@ time.sleep(1)
 print("   그 사이 ensure_one(임상):", bootstrap.ensure_one("clinical"), "· 돌던 작업 끝난 뒤 확인")
 wait_bg()
 print(f"   결과: {rows()}줄 (정상이면 {full})")
+
+print("\n⑤ 임상 받기가 실패하는 경우 (시험용으로 일부러 실패시킴)")
+_orig_sheet_df = bootstrap._sheet_df
+
+
+def bad_sheet_df(api, sid):
+    if sid == bootstrap.SHEETS["clinical"]:
+        raise RuntimeError("시험용 실패")
+    return _orig_sheet_df(api, sid)
+
+
+bootstrap._sheet_df = bad_sheet_df
+make_old()
+ok_before = bootstrap.last_ok("clinical")
+bootstrap.refresh_now(include_sales=False)
+time.sleep(1)
+wait_bg()
+print(f"   결과: {rows()}줄 (예전 그대로여야 함) · 실패 기록: {bootstrap.fail_info('clinical')}")
+print("   마지막 성공 시각 그대로인가:", bootstrap.last_ok("clinical") == ok_before, "· 허가 실패 기록:", bootstrap.fail_info("approval"))
+
+print("\n⑥ 다시 정상으로 받으면 실패 기록이 지워지는지")
+bootstrap._sheet_df = _orig_sheet_df
+bootstrap.refresh_now(include_sales=False)
+time.sleep(1)
+wait_bg()
+print(f"   결과: {rows()}줄 · 실패 기록: {bootstrap.fail_info('clinical')} · 마지막 성공 갱신: {bootstrap.last_ok('clinical') != ok_before}")
+
+print("\n⑦ 상태 화면 그리기 (Streamlit AppTest) — 실패 하나 넣고")
+bootstrap._FAIL["clinical"] = (time.time(), "RuntimeError: 시험용 실패")
+bootstrap._BG["error"] = bootstrap._fail_note(0)
+sys.path.insert(0, "v2")
+from streamlit.testing.v1 import AppTest  # noqa: E402
+at = AppTest.from_string(
+    "import sys; sys.path.insert(0, 'v2'); sys.path.insert(0, '.')\n"
+    "import runpy; runpy.run_path('v2/views/status.py', run_name='__main__')\n", default_timeout=120)
+at.run()
+print("   화면 오류:", [str(e.value)[:200] for e in at.exception] or "없음")
+for df in at.dataframe:
+    v = df.value
+    print("   표 칸:", list(v.columns))
+    print(v.to_string()[:1500])
+for w in at.warning:
+    print("   경고 문구:", w.value[:200])
+for c in at.caption:
+    print("   설명:", c.value[:160])

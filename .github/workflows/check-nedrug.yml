@@ -1187,4 +1187,5 @@ jobs:
           os.makedirs(".streamlit", exist_ok=True)
           open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
           PY
+          if [ "${{ inputs.words }}" = "patch" ]; then git apply .github/patches/refreshfail.patch && echo "패치 적용됨 (로봇 복사본에만)"; fi
           python .github/scripts/check_refresh.py
