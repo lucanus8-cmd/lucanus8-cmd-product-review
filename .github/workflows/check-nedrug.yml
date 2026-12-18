@@ -1253,3 +1253,12 @@ jobs:
           git fetch -q --depth=1 origin data && git worktree add -q databr_kp FETCH_HEAD
           cd databr_kp && git checkout -q -B data && mkdir -p kipris_pilot && cp ../out/kipris_pilot/* kipris_pilot/ && git add kipris_pilot
           git diff --cached --quiet || { git commit -qm "KIPRIS 시범 대조 결과" && git push -q origin data && echo "data 가지 kipris_pilot/ 에 저장함"; }
+
+      - name: 미국 특허 내용·한국 패밀리·Orange Book 용도코드 읽기 (공개 자료, words=특허번호 쉼표, detail=NDA 번호)
+        if: inputs.what == 'uspatent'
+        env:
+          PATENTS: ${{ inputs.words }}
+          APPL: ${{ inputs.detail }}
+        run: |
+          python -m pip install --quiet requests
+          python .github/scripts/check_us_patents.py
