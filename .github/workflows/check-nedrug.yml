@@ -1274,7 +1274,7 @@ jobs:
           KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
           INGS: ${{ inputs.words }}
           ING: ${{ inputs.words }}
-          MAX_CALLS: "60"
+          MAX_CALLS: "100"
         run: |
           sudo apt-get install -y -qq fonts-noto-cjk >/dev/null 2>&1 || echo "글꼴 설치 실패"
           python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests openpyxl matplotlib
