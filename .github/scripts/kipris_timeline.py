@@ -33,6 +33,84 @@ CAT_BG = {"물질": "#e8eef9", "용도": "#e9f4ea", "기타": "#fbf1e3", "확인
 CAT_FG = {"물질": "#1a237e", "용도": "#2e7d32", "기타": "#a85d00", "확인 필요": "#666666"}
 
 
+_call, _call_open = K.call, K.call_open
+STOPPED = {"why": ""}
+
+
+def _safe(fn):
+    def w(*a, **k):
+        try:
+            return fn(*a, **k)
+        except K.OutOfCalls:
+            STOPPED["why"] = "KIPRIS 호출 상한에 닿아 일부만 확인함"
+            return None
+    return w
+
+
+K.call, K.call_open = _safe(_call), _safe(_call_open)
+
+# ── 정해진 형식: 유형 | 적응증 | 핵심 조건 (규칙·정해진 낱말만) ─────────────────
+TYPE_ORDER = ["물질", "염·결정형", "제법", "제형", "복합제", "용도-병용", "용도-환자군", "용도-용량", "용도-투여법", "용도-적응증"]
+FULL = {"류마티스": "류마티스 관절염", "아토피": "아토피 피부염", "크론": "크론병", "건선성": "건선성 관절염"}
+GEN_DIS = ["과민성 방광", "제2형 당뇨", "요실금", "야간뇨", "류마티스", "건선성 관절염", "강직성 척추염", "아토피", "궤양성 대장염", "크론",
+           "역류성 식도염", "위궤양", "심부전", "만성 신장", "심방세동", "고혈압", "고지혈증", "비만", "천식", "건선", "탈모", "백반"]
+PATIENT = [(lambda c: "남성" in c and "전립선" in c, "BPH 치료 중 남성"), (lambda c: "치료 경험" in c, "기존 치료 경험자"),
+           (lambda c: "TNF" in c and re.search(r"부적절|실패|불충분|불내", c), "TNF 억제제 실패 환자"),
+           (lambda c: "생물학적" in c and re.search(r"부적절|실패|불충분|불내", c), "생물학적 제제 실패 환자"),
+           (lambda c: "청소년" in c, "청소년"), (lambda c: "소아" in c, "소아"), (lambda c: "고령" in c, "고령자")]
+PARTNER = [("디곡신", "+디곡신 (혈중농도 확인)"), ("β2", "+β2 작용제"), ("데스모프레신", "+데스모프레신"), ("메토트렉세이트", "+메토트렉세이트"),
+           ("MTX", "+메토트렉세이트"), ("코르티코스테로이드", "+스테로이드"), ("아스피린", "+아스피린")]
+DOSING = [(lambda c: "제2 투약량" in c or "제2 치료학적으로 유효한 양" in c, "단계적 증량"), (lambda c: "유도" in c and "유지" in c, "유도→유지 용량"),
+          (lambda c: "1일 1회" in c, "1일 1회"), (lambda c: "1일 2회" in c, "1일 2회")]
+
+
+def first_claim(cl):
+    for c in cl:
+        if c.strip() and not re.match(r"^\s*\d+\.\s*삭제", c):
+            return c
+    return cl[0] if cl else ""
+
+
+def classify(c, title, ct, cat, ev, kor, dis_words, core=True):
+    """→ (유형, 적응증, 핵심 조건). TYPE_ORDER 순서대로 처음 맞는 유형 하나. 모르면 '(청구항 확인)'."""
+    c = re.sub(r"\s+", " ", c or "")
+    dw = list(dict.fromkeys(dis_words + GEN_DIS))
+    dis = next((w for w in dw if w in c), None) or next((w for w in dw if w in (title or "")), "—")
+    dis = FULL.get(dis, dis)
+    m = sorted({float(v) for v in re.findall(r"(\d+(?:\.\d+)?)\s*(?:mg|밀리그램)", c)})
+    dose = (f"{m[0]:g}mg/일" if len(m) == 1 else f"{m[0]:g}–{m[-1]:g}mg/일") if m else ""
+    pat = [lab for f, lab in PATIENT if f(c)]
+    part = list(dict.fromkeys(lab for k, lab in PARTNER if k in c))
+    dosing = [lab for f, lab in DOSING if f(c)]
+    dep = f" ({kor}은 종속항)" if "종속" in (ev or "") else ""
+    j = lambda xs: " · ".join(x for x in xs if x) or "(청구항 확인)"
+    if cat == "물질" or ct == "물질":
+        return "물질", "—", f"{kor} 화합물" if core else "다른 화합물일 수 있음 (청구항 확인)"
+    if ct == "물질형태(염·결정)":
+        bits = [f"결정형 {x}" for x in re.findall(r"결정(?:질)?\s*(?:형태|형)\s*([A-Z]|[IVX]+|\d+)\b", c)[:2]]
+        bits += re.findall(r"(무수물|반수화물|수화물|용매화물)", c)[:1] + [f"{x} 염" for x in re.findall(r"([가-힣\-]{2,12}(?:산|레이트))\s*염", c)[:1]]
+        return "염·결정형", dis, j(list(dict.fromkeys(bits)))
+    if ct == "제법":
+        return "제법", dis, "중간체 이용" if "중간체" in c else "제조 방법"
+    if part:
+        meth = bool(re.search(r"방법\.?\s*$", c))
+        return ("용도-병용" if meth else "복합제"), dis, j(part + ([dose] if dose else [])) + dep
+    if ct == "복합제·병용":
+        return "복합제", dis, "(청구항 확인)" + dep
+    if pat:
+        return "용도-환자군", dis, j(pat + [dose])
+    if dose and cat == "용도":
+        return "용도-용량", dis, dose
+    if dosing and cat == "용도":
+        return "용도-투여법", dis, j(dosing)
+    if cat != "용도" or ct == "조성·제형" and dis == "—":
+        kind = ["서방형"] if re.search(r"서방|방출 ?조절|제어 ?방출|연장 ?방출|지속 ?방출", c) else []
+        kind += ["액제"] if re.search(r"경구 ?용액|액제|현탁", c) else []
+        kind += ["정제"] if "정제" in c and not kind else []
+        return "제형", dis, j(kind + [dose])
+    return "용도-적응증", dis, "—" + dep
+
+
 def d8(x):
     x = re.sub(r"\D", "", str(x or ""))
     return pd.Timestamp(f"{x[:4]}-{x[4:6]}-{x[6:8]}") if len(x) >= 8 else pd.NaT
@@ -86,8 +164,9 @@ def main():
     cls_w = [w for w in r_.loc[r_["종류"] == "계열·기전", "단어"] if re.search(r"[가-힣]", w)]
     cls_w += [w.replace("-", " ") for w in cls_w if "-" in w]
     ind_w = [w for w in r_.loc[r_["종류"] == "적응증", "단어"] if re.search(r"[가-힣]", w)]
-    words = list(dict.fromkeys(cls_w[:3] + ind_w[:2]))       # 출원인마다 검색 1번씩이라 5개까지
+    words = list(dict.fromkeys(cls_w[:2] + ind_w[:2]))       # 출원인마다 검색 1번씩이라 4개까지
     nwords = [K.norm(w) for w in words]
+    dis_words = [w for w in r_.loc[r_["종류"] == "적응증", "단어"] if re.search(r"[가-힣]", w)]
     g = green[green["성분"] == ING]
     gl = g[g["구분"] == "제품특허"]
     gl_reg = {K.reg9(x): x for x in gl["특허번호"] if K.reg9(x)}
@@ -118,7 +197,7 @@ def main():
         r["최종처분"] = f("finalDisposal")
         r["국제출원일"] = f("internationalApplicationDate")
         cl = [re.sub(r"\s+", " ", y.text or "") for y in root.iter("claim")]
-        r["청구항1"] = cl[0] if cl else ""
+        r["청구항1"] = first_claim(cl)
         r["청구항전체"] = " ".join(cl)
         for k2 in ("registerStatus", "registerNumber", "registerDate", "applicationDate", "openDate", "applicantName", "inventionTitle", "astrtCont"):
             if not r.get(k2):
@@ -149,9 +228,12 @@ def main():
                 put(apps, r, "그린리스트" if x["구분"] == "제품특허" else "식약처 기타특허")
     # ③ 미국 Orange Book 특허 → 구글 특허 한국 패밀리
     ob_i = ob[ob["성분"] == ING]
-    us_of = {}
+    us_of, ob_info = {}, {}
+    import time as _t
     for no in ob_i["미국 특허"]:
-        info = K.google_patent(re.sub(r"\D", "", no))
+        info = K.google_patent(no)
+        ob_info[no] = info
+        _t.sleep(1)
         for a in info["kr_app"]:
             us_of.setdefault(a, []).append(no)
             if a not in apps:
@@ -178,7 +260,7 @@ def main():
             b = K.owner_base(part)
             if b and b not in owners:
                 owners.append(b)
-    owners = owners[:3]
+    owners = owners[:2]
     print("화학명 조각:", chem or "(없음)", "· 출원인:", owners, "· 계열·적응증 낱말:", words)
 
     # ④ 화학명 조각으로 청구항 검색  ⑤ 출원인 + 명칭 낱말
@@ -280,9 +362,11 @@ def main():
                 exp = ref_d + pd.DateOffset(years=20) if pd.notna(ref_d) else pd.NaT
             typ = r.get("유형", "")
             cat = r.get("묶음") or category(typ, r.get("inventionTitle", ""), r.get("청구항1", ""))
+            f_t, f_d, f_c = classify(r.get("청구항1", ""), r.get("inventionTitle", ""), typ, cat if cat != "확인 필요" else category(typ, r.get("inventionTitle", ""), r.get("청구항1", "")),
+                                     r.get("증거", ""), kor, dis_words, core=r.get("묶음") != "확인 필요")
             rows.append({"계열": rt, "출원번호": f"{a[:2]}-{a[2:6]}-{a[6:]}", "상태": st, "최종처분": r.get("최종처분", ""),
                          "출원일": ad, "등록일": rg, "만료(그린리스트 또는 추정)": exp, "원출원": r.get("원출원", ""),
-                         "유형": typ, "묶음": cat, "요약": summarize(r.get("inventionTitle", ""), r.get("청구항1", ""), typ),
+                         "유형": typ, "묶음": cat, "형식 유형": f_t, "적응증": f_d, "핵심 조건": f_c, "요약": summarize(r.get("inventionTitle", ""), r.get("청구항1", ""), typ),
                          "출원인": r.get("applicantName", ""), "발명의 명칭": r.get("inventionTitle", ""),
                          "그린리스트": "예" if gm is not None else "", "미국 등재 특허": ", ".join(us_of.get(a, [])),
                          "찾은 방법": ", ".join(sorted(r.get("찾은방법", set()))), "증거": r.get("증거", ""),
@@ -369,7 +453,9 @@ def main():
         if kind and kind not in best:
             best += f" [{kind}]"
         who = K.owner_base(str(sub.iloc[0]["출원인"]).split("|")[0])[:6]
-        best = best[:15] + ("…" if len(best) > 15 else "")
+        f0 = pick.iloc[-1]
+        best = f"{f0['형식 유형']} | {f0['핵심 조건']}"
+        best = best[:20] + ("…" if len(best) > 20 else "")
         return f"{best} ({who})" + (" ★그린" if (sub["그린리스트"] == "예").any() else "")
 
     def end_of(r):
@@ -513,8 +599,33 @@ def main():
     with pd.ExcelWriter(os.path.join(OUT, f"timeline_{ING}.xlsx")) as xw:
         out_df.to_excel(xw, sheet_name="타임라인", index=False)
         pd.DataFrame(ref or [{"출원번호": ""}]).to_excel(xw, sheet_name="뺀 후보(관련 근거 없음)", index=False)
-    print(out_df[["계열 묶음", "출원번호", "상태", "출원일", "등록일", "유형", "요약", "출원인", "증거", "찾은 방법"]].to_string(index=False))
-    print("사건:", ev, "· KIPRIS 호출:", K.TOTAL["n"])
+        found9 = {K.reg9(r.get("registerNumber", "")) for r in apps.values()}
+        g1 = gl.assign(**{"KIPRIS로 다시 찾음": gl["특허번호"].map(lambda x: "예" if K.reg9(x) in found9 else "아니요")})
+        g1[["특허번호", "특허권자", "만료일", "상태", "발명의 명칭", "KIPRIS로 다시 찾음"]].to_excel(xw, sheet_name="그린리스트 등재", index=False)
+        stt = {f"{a[:2]}-{a[2:6]}-{a[6:]}": apps[a].get("registerStatus", "") for a in apps}
+        o3 = []
+        for _, x in ob_i.iterrows():
+            inf = ob_info.get(x["미국 특허"], {})
+            kr = [f"{a[:2]}-{a[2:6]}-{a[6:]}" for a in inf.get("kr_app", [])]
+            pdt = pd.to_datetime(inf.get("우선일", ""), errors="coerce")
+            if kr:
+                why = "한국에 있음"
+            elif pd.isna(pdt):
+                why = "확인 필요 (우선일 모름)"
+            elif pdt + pd.DateOffset(months=31) < TODAY:
+                why = f"국내 미등록 확정 (우선일 {pdt:%Y-%m}, 한국 출원 기한 지남)"
+            else:
+                why = f"아직 한국 출원 가능 (기한 {pdt + pd.DateOffset(months=31):%Y-%m}) — 주의"
+            o3.append({"판단": why, "미국 특허": x["미국 특허"], "미국 만료": x["만료"], "물질(DS)": x["물질(DS)"], "제품(DP)": x["제품(DP)"],
+                       "용도코드": x["용도코드"], "제목": inf.get("제목", ""), "권리자": inf.get("권리자", ""), "우선일": inf.get("우선일", ""),
+                       "청구항1(영문)": inf.get("청구항1", ""), "한국 대응": ", ".join(f"{k}({stt.get(k, '')})" for k in kr) or "없음"})
+        pd.DataFrame(o3 or [{"판단": ""}]).to_excel(xw, sheet_name="국내 미등록(미국)", index=False)
+        pd.DataFrame([{"날짜": d, "사건": lab} for d, lab in ev] or [{"날짜": "", "사건": ""}]).to_excel(xw, sheet_name="제품 사건", index=False)
+        pd.DataFrame([{"항목": "성분", "값": f"{kor} ({ING})"}, {"항목": "물질특허 만료", "값": f"{sub_exp:%Y-%m-%d}" if pd.notna(sub_exp) else ""},
+                      {"항목": "만든 날", "값": f"{TODAY:%Y-%m-%d}"}, {"항목": "KIPRIS 호출", "값": K.TOTAL["n"]},
+                      {"항목": "저장본 사용", "값": K.CACHED["n"]}, {"항목": "알림", "값": STOPPED["why"]}]).to_excel(xw, sheet_name="요약", index=False)
+    print(out_df[["계열 묶음", "출원번호", "상태", "출원일", "형식 유형", "적응증", "핵심 조건", "출원인"]].to_string(index=False))
+    print("사건:", ev, "· KIPRIS 호출:", K.TOTAL["n"], "· 저장본 사용:", K.CACHED["n"], STOPPED["why"])
     return 0
 
 

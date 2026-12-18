@@ -52,7 +52,26 @@ class OutOfCalls(Exception):
     pass
 
 
+# 받은 응답 저장(KIPRIS_CACHE 폴더): 같은 요청은 다시 부르지 않아 월 한도를 아낀다. 키는 주소·내용에서 지우고 저장.
+CACHE = os.environ.get("KIPRIS_CACHE", "")
+CACHE_READ = os.environ.get("KIPRIS_CACHE_READ", "1") == "1"
+CACHED = {"n": 0}
+
+
+def _ckey(url):
+    import hashlib
+    u = re.sub(r"(ServiceKey|accessKey)=[^&]*&?", "", url)
+    return os.path.join(CACHE, hashlib.sha1(u.encode()).hexdigest()[:20] + ".xml")
+
+
 def _get(ing, url):
+    if CACHE and CACHE_READ and os.path.exists(_ckey(url)):
+        try:
+            root = ET.fromstring(open(_ckey(url), "rb").read())
+            CACHED["n"] += 1
+            return root, ""
+        except Exception:  # noqa: BLE001
+            pass
     if TOTAL["n"] >= MAX_CALLS:
         raise OutOfCalls()
     TOTAL["n"] += 1
@@ -66,6 +85,13 @@ def _get(ing, url):
             code = (root.findtext(".//resultCode") or "").strip()
             if code and code != "00":
                 return None, f"결과코드 {code} {root.findtext('.//resultMsg')}"
+            if CACHE:
+                try:
+                    os.makedirs(CACHE, exist_ok=True)
+                    b = body.replace(KEY.encode(), b"") if KEY else body
+                    open(_ckey(url), "wb").write(b)
+                except Exception:  # noqa: BLE001
+                    pass
             return root, ""
         except Exception as e:  # noqa: BLE001
             last = e
@@ -193,7 +219,9 @@ def google_patent(no):
     from html import unescape
     out = {"제목": "", "권리자": "", "우선일": "", "청구항1": "", "kr_app": [], "kr_reg": []}
     html = ""
-    for suf in ("B2", "B1", ""):
+    no = re.sub(r"[^0-9A-Za-z]", "", str(no)).upper()
+    sufs = ("E", "E1", "") if no.startswith("RE") else ("B2", "B1", "")
+    for suf in sufs:
         try:
             with urllib.request.urlopen(urllib.request.Request(f"https://patents.google.com/patent/US{no}{suf}/en", headers=GP_UA), timeout=60) as r:
                 html = r.read().decode("utf-8", "replace")
@@ -442,7 +470,7 @@ def main():
         gp = {}
         bykey = {re.sub(r"\D", "", a): c for a, c in cand.items()}
         for _, x in ob_i[ob_i["_e"].fillna(pd.Timestamp(0)) >= today].iterrows():
-            info = google_patent(re.sub(r"\D", "", x["미국 특허"]))
+            info = google_patent(x["미국 특허"])
             gp[x["미국 특허"]] = info
             time.sleep(1.0)
             for app in info["kr_app"]:

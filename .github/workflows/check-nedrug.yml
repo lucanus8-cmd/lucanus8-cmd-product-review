@@ -1274,7 +1274,9 @@ jobs:
           KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
           INGS: ${{ inputs.words }}
           ING: ${{ inputs.words }}
-          MAX_CALLS: "100"
+          MAX_CALLS: "110"
+          KIPRIS_CACHE: out/kipris_cache
+          KIPRIS_CACHE_READ: ${{ inputs.detail == 'fresh' && '0' || '1' }}
         run: |
           sudo apt-get install -y -qq fonts-noto-cjk >/dev/null 2>&1 || echo "글꼴 설치 실패"
           python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests openpyxl matplotlib python-pptx
@@ -1288,9 +1290,12 @@ jobs:
           print("자료 만들기:", bootstrap._do_build(only={"approval", "patent"}, force=True))
           PY
           OUT=out/kipris_prep python .github/scripts/build_kipris_prep.py | tail -n 5
+          mkdir -p out/kipris_cache
+          (git fetch -q --depth=1 origin data && git archive FETCH_HEAD kipris_cache | tar -x -C out/) 2>/dev/null || echo "저장본 없음 — 처음부터 받음"
+          ls out/kipris_cache | wc -l | xargs echo "KIPRIS 저장본 수:"
           PREP=out/kipris_prep OUT=out/kipris_timeline python .github/scripts/kipris_timeline.py
           git config user.name "kipris-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q --depth=1 origin data && git worktree add -q databr_kt FETCH_HEAD
-          cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline && rm -f kipris_timeline/timeline_"$ING"* && cp ../out/kipris_timeline/* kipris_timeline/ && git add kipris_timeline
+          cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline && rm -f kipris_timeline/timeline_"$ING"* && cp ../out/kipris_timeline/* kipris_timeline/ && mkdir -p kipris_cache && cp ../out/kipris_cache/* kipris_cache/ 2>/dev/null; git add kipris_timeline kipris_cache
           git diff --cached --quiet || { git commit -qm "특허 타임라인 그림" && git push -q origin data && echo "data 가지 kipris_timeline/ 에 저장함"; }
