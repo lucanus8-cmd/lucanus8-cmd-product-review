@@ -153,16 +153,41 @@ def company_variants(n):
     return {n, base, f"{base} 주식회사", f"주식회사 {base}", f"{base}(주)", f"{base} 유한회사"}
 
 
+# 식약처 자료에 자주 나오는 외국 제약사 한글 표기 (가려진 글자 맞추기용 후보)
+KNOWN = ["베링거 인겔하임 인터내셔날 게엠베하", "브리스톨-마이어스 스퀴브 컴파니", "브리스톨-마이어스 스퀴브 파마 컴파니",
+         "화이자 프로덕츠 인크.", "화이자 인코포레이티드", "라퀄리아 파마 인코포레이티드", "애브비 인코포레이티드",
+         "다이이찌 산쿄 가부시키가이샤", "아스텔라스세이야쿠 가부시키가이샤", "머크 샤프 앤드 돔 엘엘씨", "노파르티스 아게",
+         "일라이 릴리 앤드 캄파니", "얀센 파마슈티카 엔.브이.", "아스트라제네카 아베", "에프. 호프만-라 로슈 아게"]
+
+
 def unmask(name, cands):
-    """'한**품 주**사' 처럼 가려진 이름을 후보(허가 업체명·안 가려진 특허권자)와 맞춰 본다. 하나로 정해질 때만."""
+    """'한**품 주**사', '베링거 인**임' 처럼 가려진 이름을 맞춘다.
+    ① 이름 전체가 후보(허가 업체명·안 가려진 특허권자·외국 제약사 표기)와 하나로 맞으면 그것
+    ② 아니면 낱말마다 같은 길이의 후보 낱말과 하나로 맞으면 그 낱말로 바꾼다. 주소처럼 남는 '*' 괄호는 뺀다."""
+    words = defaultdict(set)
+    for c in list(cands) + KNOWN:
+        for w in str(c).split():
+            words[len(w)].add(w)
     out = []
     for part in [x.strip() for x in str(name).split("|")]:
+        part = re.sub(r"\([^)]*\*[^)]*\)", "", part).strip()      # 가려진 주소 괄호
         if "*" not in part:
             out.append(part)
             continue
         rx = re.compile("^" + re.escape(part).replace("\\*", ".") + "$")
-        hit = sorted({c for c in cands if len(c) == len(part) and rx.match(c)})
-        out.append(hit[0] if len(hit) == 1 else part + (f" (후보 {len(hit)}개)" if hit else " (못 찾음)"))
+        hit = sorted({c for c in list(cands) + KNOWN if len(c) == len(part) and rx.match(c)})
+        if len(hit) == 1:
+            out.append(hit[0])
+            continue
+        toks = []
+        for w in part.split():
+            if "*" in w:
+                wr = re.compile("^" + re.escape(w).replace("\\*", ".") + "$")
+                h = sorted({x for x in words[len(w)] if wr.match(x)})
+                w = h[0] if len(h) == 1 else w
+            toks.append(w)
+        j = " ".join(toks)
+        out.append(j if "*" not in j else j + " (일부 못 풂)")
     return " | ".join(out)
 
 
