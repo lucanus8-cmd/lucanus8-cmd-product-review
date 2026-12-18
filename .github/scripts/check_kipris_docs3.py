@@ -63,8 +63,9 @@ with sync_playwright() as p:
             pg.goto(f"https://plus.kipris.or.kr/portal/data/service/{dbii}/view.do?menuNo=210000&subTab=SC001&entYn=N", wait_until="networkidle", timeout=60000)
             time.sleep(1)
             t = pg.inner_text("body")
-            m = re.search(r"\n([^\n]{2,40})\n1\. 개요", t)
-            found[dbii] = m.group(1).strip() if m else ""
+            i = t.find("1. 개요")
+            head = [x.strip() for x in t[max(0, i - 200):i].split("\n") if x.strip()]
+            found[dbii] = head[-1] if head else ""
         except Exception:  # noqa: BLE001
             pass
     print("이름 채운 뒤:")
