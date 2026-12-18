@@ -26,7 +26,7 @@ concurrency:
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 100    # 식약처가 안 열리면 30분 기다렸다 다시 받는 시간까지
     steps:
       - uses: actions/checkout@v4
 
@@ -37,17 +37,24 @@ jobs:
       - name: 준비
         run: python -m pip install --quiet requests==2.32.3 lxml==5.3.0
 
+      # 식약처 사이트가 가끔 잠깐 응답하지 않는다(12-12, 12-18) → 실패하면 30분 뒤 한 번 더 받는다
       - name: 통지의약품 받기
         env:
           KIND: notice
           OUT: out/plink/notice.csv
-        run: python .github/scripts/fetch_patentlink.py
+        run: |
+          if python .github/scripts/fetch_patentlink.py; then exit 0; fi
+          echo "첫 시도 실패 — 30분 뒤 다시 받습니다"; rm -f "$OUT"; sleep 1800
+          python .github/scripts/fetch_patentlink.py
 
       - name: 우선판매품목허가 의약품 받기
         env:
           KIND: priority
           OUT: out/plink/priority.csv
-        run: python .github/scripts/fetch_patentlink.py
+        run: |
+          if python .github/scripts/fetch_patentlink.py; then exit 0; fi
+          echo "첫 시도 실패 — 30분 뒤 다시 받습니다"; rm -f "$OUT"; sleep 1800
+          python .github/scripts/fetch_patentlink.py
 
       # 새로 더한 목록 — 하나가 실패해도 다른 목록 저장은 그대로 한다(실패한 목록은 어제 파일이 남는다)
       - name: 자료보호의약품·자료인용 품목 받기

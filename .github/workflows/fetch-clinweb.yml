@@ -43,4 +43,8 @@ jobs:
           WRITE: ${{ github.event_name == 'schedule' && '1' || inputs.write }}
           DAYS: "30"
           CHECK_N: "12"
-        run: python .github/scripts/fetch_clin_web.py
+        run: |
+          # 식약처 사이트가 가끔 잠깐 응답하지 않는다 → 실패하면 30분 뒤 한 번 더 (시트에는 마지막에 한 번만 쓰므로 겹쳐 쓰지 않는다)
+          if python .github/scripts/fetch_clin_web.py; then exit 0; fi
+          echo "첫 시도 실패 — 30분 뒤 다시 받습니다"; sleep 1800
+          python .github/scripts/fetch_clin_web.py
