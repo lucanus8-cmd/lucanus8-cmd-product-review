@@ -1,5 +1,5 @@
 {
- "fetched_at": "2026-12-18 08:43 KST",
+ "fetched_at": "2026-12-19 08:29 KST",
  "source": "https://nedrug.mfds.go.kr/pbp/CCBAC03/getList",
  "rows": 10011,
  "site_total": 10011,
@@ -18,5 +18,5 @@
   "폐업": 9,
   "취소": 1
  },
- "linked_review": 3753
+ "linked_review": 3755
 }
