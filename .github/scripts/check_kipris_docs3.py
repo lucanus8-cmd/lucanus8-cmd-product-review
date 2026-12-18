@@ -41,6 +41,35 @@ with sync_playwright() as p:
     print("서비스 목록:", len(found))
     for k, v in found.items():
         print("  ", k, v)
+    # 분류별 목록(행정 > 특허·실용 / 심판 / 공통)에서도 서비스 ID 를 모은다
+    for code in ["KPP010206", "KPP010209", "KPP010210", "KPP010211", "KPP010212", "KPP010207", "KPP010208"]:
+        try:
+            pg.goto(f"https://plus.kipris.or.kr/portal/data/clas/List.do?kppBCode=KPP010000&kppMCode=KPP010200&kppSCode={code}&entYn=N&menuNo=210039",
+                    wait_until="networkidle", timeout=60000)
+            time.sleep(1.5)
+            html = pg.content()
+            for m in re.finditer(r'"serviceNm":"([^"]+)"[^{}]{0,400}?"(?:dbiiId|svcId|serviceId|dbId)":"(DBII_\d+)"|"(?:dbiiId|svcId|serviceId|dbId)":"(DBII_\d+)"[^{}]{0,400}?"serviceNm":"([^"]+)"', html):
+                nm, i1, i2, nm2 = m.groups()
+                found[i1 or i2] = nm or nm2
+            for i in re.findall(r"(DBII_\d+)", html):
+                found.setdefault(i, "")
+        except Exception as e:  # noqa: BLE001
+            print("분류 목록 실패", code, e)
+    # 이름 모르는 ID 는 상세 화면 제목으로 채운다
+    for dbii in list(found):
+        if found[dbii]:
+            continue
+        try:
+            pg.goto(f"https://plus.kipris.or.kr/portal/data/service/{dbii}/view.do?menuNo=210000&subTab=SC001&entYn=N", wait_until="networkidle", timeout=60000)
+            time.sleep(1)
+            t = pg.inner_text("body")
+            m = re.search(r"\n([^\n]{2,40})\n1\. 개요", t)
+            found[dbii] = m.group(1).strip() if m else ""
+        except Exception:  # noqa: BLE001
+            pass
+    print("이름 채운 뒤:")
+    for k, v in found.items():
+        print("  ", k, v)
     targets = [(k, v) for k, v in found.items() if any(w.replace(" ", "") in v.replace(" ", "") for w in WANT)]
     for dbii, name in targets:
         url = f"https://plus.kipris.or.kr/portal/data/service/{dbii}/view.do?menuNo=210000&kppBCode=&kppMCode=&kppSCode=&subTab=SC001&entYn=N&clasKeyword="
