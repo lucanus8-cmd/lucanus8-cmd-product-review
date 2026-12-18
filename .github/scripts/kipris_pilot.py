@@ -1,10 +1,15 @@
 """KIPRIS Plus 로 성분별 특허를 찾아 ① 그린리스트 등재 ② 그린리스트 미등재(등록·심사 중) ③ 국내 미등록(미국만)으로 나눈다.
 
 입력: build_kipris_prep.py 가 만든 out/kipris_prep/*.csv (검색어·식약처 특허·Orange Book·특허권자·관련성 단어)
-호출: getAdvancedSearch(검색) · getBibliographyDetailInfoSearch(서지상세: 청구항·상태) · patentFamilyInfo(패밀리)
-      성분마다 호출 수를 세고, 전체 상한(MAX_CALLS)을 넘지 않는다. 키는 출력하지 않는다.
-출력: out/kipris_pilot/특허대조.xlsx + 성분별 호출 수
-공개 자료만 다룬다(매출 없음).
+검색 축
+  A 이름   : 국제일반명·한글명·개발코드·CAS·영문 화학명(IUPAC) 자유검색 (공개·등록·소멸 모두)
+  B 기준특허: 그린리스트 특허를 등록번호로 찾아 실제 출원인·분류(IPC)·한글 화학명(물질특허 청구항 1항)을 얻는다
+  C 특허권자: (실제 출원인 + 같은 IPC) · (출원인 + 계열/적응증 단어) · (청구범위 = 한글 화학명 특징 부분)
+판정
+  상세(서지상세: 청구항)를 본 뒤 '핵심'(명칭·청구항 1항에 성분명·화학명, 또는 같은 출원인+계열/적응증)과
+  '참고'(초록에만 언급)로 나눈다. ②에는 핵심만, 참고는 따로.
+  패밀리(openapi 형식)로 미국 Orange Book 특허의 한국 대응을 찾아 ③을 나눈다.
+호출 수를 성분마다 세고 전체 상한(MAX_CALLS)을 넘지 않는다. 키는 출력하지 않는다. 공개 자료만(매출 없음).
 """
 import os
 import re
@@ -13,7 +18,7 @@ import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import Counter, defaultdict
 from datetime import date
 
 import pandas as pd
@@ -21,10 +26,11 @@ import pandas as pd
 KEY = (os.environ.get("KIPRIS_API_KEY") or "").strip()
 PREP = os.environ.get("PREP", "out/kipris_prep")
 OUT = os.environ.get("OUT", "out/kipris_pilot")
-MAX_CALLS = int(os.environ.get("MAX_CALLS") or "220")
-DETAIL_MAX = int(os.environ.get("DETAIL_MAX") or "30")
-FAMILY_MAX = int(os.environ.get("FAMILY_MAX") or "8")
-BASE = "http://plus.kipris.or.kr/kipo-api/kipi/patUtiModInfoSearchSevice"
+MAX_CALLS = int(os.environ.get("MAX_CALLS") or "230")
+DETAIL_MAX = int(os.environ.get("DETAIL_MAX") or "22")
+FAMILY_MAX = int(os.environ.get("FAMILY_MAX") or "6")
+B_KIPO = "http://plus.kipris.or.kr/kipo-api/kipi/patUtiModInfoSearchSevice"
+B_OPEN = "https://plus.kipris.or.kr/openapi/rest/patUtiModInfoSearchSevice"
 KOR = {"upadacitinib": "우파다시티닙", "tegoprazan": "테고프라잔", "empagliflozin": "엠파글리플로진",
        "edoxaban": "에독사반", "apixaban": "아픽사반", "mirabegron": "미라베그론", "dapagliflozin": "다파글리플로진",
        "tofacitinib": "토파시티닙", "vibegron": "비베그론", "linagliptin": "리나글립틴",
@@ -34,7 +40,9 @@ ALIVE = {"공개", "등록"}
 PHARMA_IPC = re.compile(r"\b(A61K|A61P|C07[A-Z]|C12[A-Z])")
 LEGAL = re.compile(r"^(주식회사|유한회사|아베|게엠베하|인코포레이티드|인크\.?|엘엘씨\.?|코포레이션|컴퍼니|컴파니|리미티드|"
                    r"악티엔게젤샤프트|에스\.?에이\.?|가부시키가이샤|파마|파마수티컬스?|파마슈티칼스?|앤드|캄파니|"
-                   r"인터내셔날|홀딩스|\(주\)|㈜)$")
+                   r"인터내셔날|홀딩스|\(주\)|㈜|\(유\))$")
+DEV_NOISE = re.compile(r"^(HSDB|GLXC|MSK|AC|WHO|EBC|FT|MS|CS|HY|AKOS|BCP|NSC|SCHEMBL|ZINC|DTX|MFCD|CHEMBL|GTPL|DB|UNII|"
+                       r"BDBM|CCG|SB|AS|BLI|HB|E|J|Q|D|EX|AB|BRD|STL|SMR|KS|NCGC|AK|LS|MLS)[\s\-]?\d", re.I)
 
 CALLS = defaultdict(int)
 TOTAL = {"n": 0}
@@ -44,14 +52,12 @@ class OutOfCalls(Exception):
     pass
 
 
-def call(ing, op, params):
+def _get(ing, url):
     if TOTAL["n"] >= MAX_CALLS:
         raise OutOfCalls()
-    q = dict(params)
-    q["ServiceKey"] = KEY
-    url = f"{BASE}/{op}?" + urllib.parse.urlencode(q)
     TOTAL["n"] += 1
     CALLS[ing] += 1
+    last = None
     for i in range(3):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r:
@@ -59,39 +65,54 @@ def call(ing, op, params):
             root = ET.fromstring(body)
             code = (root.findtext(".//resultCode") or "").strip()
             if code and code != "00":
-                print(f"   [{op}] 결과코드 {code} {root.findtext('.//resultMsg')}")
-                return None
-            return root
+                return None, f"결과코드 {code} {root.findtext('.//resultMsg')}"
+            return root, ""
         except Exception as e:  # noqa: BLE001
             last = e
             time.sleep(3 * (i + 1))
-    print(f"   [{op}] 실패: {type(last).__name__} {str(last)[:120]}")
-    return None
+    return None, f"{type(last).__name__} {str(last)[:100]}"
+
+
+def call(ing, op, params):
+    q = dict(params)
+    q["ServiceKey"] = KEY
+    root, err = _get(ing, f"{B_KIPO}/{op}?" + urllib.parse.urlencode(q))
+    if err:
+        print(f"   [{op}] {err}")
+    return root
+
+
+def call_open(ing, op, params):
+    q = dict(params)
+    q["accessKey"] = KEY
+    root, err = _get(ing, f"{B_OPEN}/{op}?" + urllib.parse.urlencode(q))
+    if err:
+        print(f"   [{op}] {err}")
+    return root
 
 
 def items(root):
     if root is None:
         return [], 0
-    out = []
-    for it in root.iter("item"):
-        out.append({c.tag: (c.text or "").strip() for c in it})
+    out = [{c.tag: (c.text or "").strip() for c in it} for it in root.iter("item")]
     tc = root.findtext(".//totalCount") or "0"
     return out, int(re.sub(r"\D", "", tc) or 0)
 
 
 def norm(x):
-    return re.sub(r"[\s\-·,.()]", "", str(x)).lower()
+    return re.sub(r"[\s\-·,.()\[\]{}']", "", str(x)).lower()
 
 
 def owner_base(name):
-    toks = [t for t in re.split(r"\s+", re.sub(r"\(주\)|㈜", " ", str(name)).strip()) if t]
+    toks = [t for t in re.split(r"\s+", re.sub(r"\(주\)|㈜|\(유\)", " ", str(name)).strip()) if t]
     toks = [t for t in toks if not LEGAL.match(t)]
     if not toks:
         return ""
-    if toks[0] in ("한국",) and len(toks) > 1:
+    if toks[0] == "한국" and len(toks) > 1:
         toks = toks[1:]
-    if toks[0].startswith("한국") and len(toks[0]) > 4:      # 한국아스트라제네카 → 아스트라제네카
+    if toks[0].startswith("한국") and len(toks[0]) >= 4:
         toks[0] = toks[0][2:]
+    toks[0] = re.sub(r"코리아$", "", toks[0]) or toks[0]
     return toks[0] if len(toks[0]) >= 4 or len(toks) == 1 else " ".join(toks[:2])
 
 
@@ -106,18 +127,39 @@ def claim_type(c1, title):
         return "물질형태(염·결정)"
     if re.search(r"화합물|약학적으로 허용되는 염|약제학적으로 허용가능한 염|입체이성질체", end) and not re.search(r"조성물|제제", end):
         return "물질"
-    if re.search(r"(치료|예방|개선)용|치료 방법|치료하는 방법|용도|사용하기 위한|에 사용", s):
-        if re.search(r"조성물|제제|방법|용도", end):
-            return "용도"
+    if re.search(r"(치료|예방|개선)용|치료 방법|치료하는 방법|용도|사용하기 위한|에 사용", s) and re.search(r"조성물|제제|방법|용도", end):
+        return "용도"
     if re.search(r"조성물|제제|정제|캡슐|제형|키트|과립|필름", end):
         combo = bool(re.search(r"병용|복합|조합|및.{0,40}(포함|함유)", s[:400] + str(title)))
         return "복합제·병용" if combo else "조성·제형"
     return "기타"
 
 
+CHEM_STOP = re.compile(r"화합물|약학적|약제학적|허용되는|허용가능한|이성질체|포함하는|으로|에서|하기|화학식|치환|비치환|"
+                       r"독립적|선택되는|이루어진|군으로|알킬|할로겐|수소|에스테르|용매화물|수화물")
+
+
+def chem_fragment(c1):
+    """물질특허 청구항 1항의 한글 화학명에서 특징적인 화학 낱말(예: '옥소모르폴린', '티오펜카르복스아미드')을 고른다.
+    전체 이름은 괄호·하이픈 때문에 검색이 잘 안 걸려서, 하이픈 사이의 긴 한글 조각을 쓴다."""
+    chem = [t for t in re.findall(r"[0-9가-힣A-Za-z\-\(\)\[\]\{\},']{15,}", c1 or "") if "-" in t and re.search(r"\d", t)]
+    pieces = []
+    for t in chem:
+        for w in re.findall(r"[가-힣]{5,}", t):
+            if not CHEM_STOP.search(w) and w not in pieces:
+                pieces.append(w)
+    pieces.sort(key=len, reverse=True)
+    return pieces[0] if pieces else ""
+
+
 def reg9(x):
     d = re.sub(r"\D", "", str(x))
     return d[:9] if len(d) >= 9 else ""
+
+
+def reg13(x):
+    d = re.sub(r"\D", "", str(x))
+    return d[:9] + "0000" if len(d) >= 9 else ""
 
 
 def main():
@@ -129,7 +171,7 @@ def main():
     terms, green, ob, owners, rel = rd("terms.csv"), rd("greenlist.csv"), rd("orangebook.csv"), rd("owners.csv"), rd("relevance.csv")
     ings = list(dict.fromkeys(terms["성분"]))
     today = pd.Timestamp(date.today())
-    S1, S2, S3, SUMM = [], [], [], []
+    S1, S2, SREF, S3, SUMM = [], [], [], [], []
 
     for ing in ings:
         k = KOR.get(ing, ing)
@@ -139,28 +181,24 @@ def main():
         devs = []
         for v in t.loc[t["종류"] == "개발코드", "값"]:
             nv = re.sub(r"[\s\-]", "", v)
-            if re.fullmatch(r"[A-Z]{2,5}\d{3,7}[A-Z]?", nv) and nv not in [re.sub(r"[\s\-]", "", d) for d in devs]:
+            if (re.fullmatch(r"[A-Z]{2,5}\d{3,7}[A-Z]?", nv) and not DEV_NOISE.match(v)
+                    and nv not in [re.sub(r"[\s\-]", "", d) for d in devs]):
                 devs.append(v)
-        devs = devs[:3]
+        devs = devs[:2]
         cas = list(t.loc[t["종류"] == "CAS", "값"])[:1]
+        iupac = list(t.loc[t["종류"] == "화학명(IUPAC)", "값"])[:1]
         names += devs + cas
         r = rel[rel["성분"] == ing]
         cls = list(r.loc[r["종류"] == "계열·기전", "단어"])
         ind = list(r.loc[r["종류"] == "적응증", "단어"])
         cls_ko = [w for w in cls if re.search(r"[가-힣]", w)] or cls
         ind_ko = [w for w in ind if re.search(r"[가-힣]", w)] or ind
-        o = owners[owners["성분"] == ing]
-        obase = []
-        for n in list(o.loc[o["출처"].str.contains("그린리스트|국내 신약"), "이름"]):
-            for part in str(n).split("|"):
-                b = owner_base(part.split(",")[0])
-                if b and b not in obase and "*" not in b:
-                    obase.append(b)
-        obase = obase[:2]
-        print("   검색어:", names[:6], "· 개발코드:", devs, "· CAS:", cas, "· 특허권자:", obase)
-
-        # ── 검색 (공개·등록·소멸 모두 받는다)
+        g = green[green["성분"] == ing]
+        gl = g[g["구분"] == "제품특허"]
         cand = {}
+        anchors = []          # 기준특허: (출원번호, 출원인, IPC 첫째, 청구항1)
+        chem_ko = ""
+        obase = []
 
         def add(rows, how, owner=""):
             for it in rows:
@@ -171,112 +209,186 @@ def main():
                 c["찾은방법"].add(how)
                 if owner:
                     c["특허권자검색"] = owner
+
         try:
-            for w in [ing, k] + devs + cas:
-                rows, tc = items(call(ing, "getAdvancedSearch", {"word": w, "numOfRows": 500, "pageNo": 1}))
-                print(f"   검색 '{w}': {tc}건 (받음 {len(rows)})")
-                add(rows, f"이름:{w}")
+            # ── B 기준특허: 그린리스트(물질 먼저) 3건까지 등록번호로
+            gsort = gl.assign(_s=gl["유형코드"].str.contains("물질").map({True: 0, False: 1}),
+                              _a=(gl["상태"] != "등록").astype(int)).sort_values(["_s", "_a"])
+            for _, x in gsort.head(3).iterrows():
+                rn = reg13(x["특허번호"])
+                if not rn:
+                    continue
+                rows, _ = items(call(ing, "getAdvancedSearch", {"registerNumber": rn, "numOfRows": 5}))
+                if not rows:
+                    continue
+                a = rows[0]
+                ipc = (a.get("ipcNumber", "").split("|") or [""])[0].strip()
+                c1 = ""
+                if "물질" in x["유형코드"] and not chem_ko:
+                    root = call(ing, "getBibliographyDetailInfoSearch", {"applicationNumber": a["applicationNumber"]})
+                    if root is not None:
+                        cl_ = [y.text or "" for y in root.iter("claim")]
+                        c1 = cl_[0] if cl_ else ""
+                        chem_ko = chem_fragment(c1)
+                anchors.append((a["applicationNumber"], a.get("applicantName", ""), ipc, c1))
+            print("   기준특허:", [(an, ap[:20], ipc) for an, ap, ipc, _ in anchors], "· 한글 화학명 조각:", chem_ko)
+
+            # 실제 출원인 (기준특허 출원인 → 없으면 식약처 특허권자)
+            for _, ap, _, _ in anchors:
+                for part in ap.split("|"):
+                    b = owner_base(part)
+                    if b and b not in obase:
+                        obase.append(b)
+            for n in list(owners.loc[(owners["성분"] == ing) & owners["출처"].str.contains("그린리스트|국내 신약"), "이름"]):
+                for part in str(n).split("|"):
+                    b = owner_base(part.split(",")[0])
+                    if b and b not in obase and "*" not in b:
+                        obase.append(b)
+            obase = obase[:2]
+
+            # ── A 이름 검색
+            for w in [ing, k] + devs + cas + iupac:
+                for page in (1, 2):
+                    rows, tc = items(call(ing, "getAdvancedSearch", {"word": w, "numOfRows": 500, "pageNo": page}))
+                    if page == 1:
+                        print(f"   검색 '{w[:40]}': {tc}건")
+                    add(rows, f"이름:{w[:20]}")
+                    if tc <= 500 * page:
+                        break
+            # 이름 검색에서 출원인 상위(오리지널 추정) — 기준특허가 없을 때만 보충
+            if not anchors:
+                cnt = Counter()
+                for c in cand.values():
+                    if any(norm(n) in norm(c.get("inventionTitle", "")) for n in [ing, k]):
+                        for part in c.get("applicantName", "").split("|"):
+                            cnt[owner_base(part)] += 1
+                for b, _ in cnt.most_common(3):
+                    if b and b not in obase and len(obase) < 2:
+                        obase.append(b)
+            print("   특허권자:", obase)
+
+            # ── C 특허권자 축
+            for an, ap, ipc, _ in anchors[:2]:
+                if ipc:
+                    ob_ = owner_base(ap.split("|")[0])
+                    rows, tc = items(call(ing, "getAdvancedSearch", {"applicant": ob_, "ipcNumber": ipc, "numOfRows": 500}))
+                    print(f"   검색 출원인='{ob_}' + IPC {ipc}: {tc}건")
+                    add(rows, f"출원인+IPC:{ob_}/{ipc}", ob_)
             for ob_ in obase:
                 for w in (cls_ko[:1] + ind_ko[:1]):
-                    rows, tc = items(call(ing, "getAdvancedSearch", {"applicant": ob_, "word": w, "numOfRows": 500, "pageNo": 1}))
-                    print(f"   검색 출원인='{ob_}' + '{w}': {tc}건 (받음 {len(rows)})")
-                    add(rows, f"특허권자:{ob_}+{w}", ob_)
+                    rows, tc = items(call(ing, "getAdvancedSearch", {"applicant": ob_, "word": w, "numOfRows": 500}))
+                    print(f"   검색 출원인='{ob_}' + '{w}': {tc}건")
+                    add(rows, f"출원인+단어:{ob_}/{w}", ob_)
+            if chem_ko:
+                q = {"claimScope": chem_ko, "numOfRows": 500}
+                if obase:
+                    q["applicant"] = obase[0]
+                rows, tc = items(call(ing, "getAdvancedSearch", q))
+                print(f"   검색 청구범위='{chem_ko}'" + (f" + 출원인='{obase[0]}'" if obase else "") + f": {tc}건")
+                add(rows, "한글 화학명", obase[0] if obase else "")
         except OutOfCalls:
             print("   호출 상한 도달 — 검색 중단")
 
-        # ── 관련성 (검색 결과의 제목·초록·IPC)
+        # ── 1차 거르기 (검색 결과의 제목·초록·IPC·출원인)
         keep = []
         for an, c in cand.items():
+            title = norm(c.get("inventionTitle", ""))
             txt = norm(c.get("inventionTitle", "") + " " + c.get("astrtCont", ""))
-            strong = any(norm(n) and norm(n) in txt for n in names)
+            nm = any(norm(n) and norm(n) in txt for n in names) or (chem_ko and norm(chem_ko) in txt)
+            nm_title = any(norm(n) and norm(n) in title for n in names)
             cl = any(norm(w) in txt for w in cls)
             idn = any(norm(w) in txt for w in ind)
             ipc = bool(PHARMA_IPC.search(c.get("ipcNumber", "")))
-            if strong:
-                lv = "강함(성분·코드 이름)"
-            elif cl and (idn or ipc):
-                lv = "중간(계열+적응증/의약분류)"
-            else:
+            own = bool(c["특허권자검색"]) or any(norm(b) in norm(c.get("applicantName", "")) for b in obase if b)
+            if not (nm or (cl and (idn or ipc)) or (own and ipc and (cl or idn or any(h.startswith("출원인+IPC") for h in c["찾은방법"])))):
                 continue
-            c["관련성"] = lv
+            c["_nm_title"], c["_own"], c["_cl"], c["_idn"] = nm_title, own, cl, idn
             keep.append(c)
         alive = [c for c in keep if c.get("registerStatus", "") in ALIVE]
-        print(f"   후보 {len(cand)}건 → 관련 {len(keep)}건 → 살아 있음(공개·등록) {len(alive)}건")
+        print(f"   후보 {len(cand)}건 → 1차 {len(keep)}건 → 살아 있음(공개·등록) {len(alive)}건")
 
-        # ── 상세 (청구항 1항·상태): 특허권자 검색으로 찾은 것 → 심사 중 → 강함 순
-        def prio(c):
-            return (0 if c["특허권자검색"] else 1, 0 if c.get("registerStatus") == "공개" else 1,
-                    0 if c["관련성"].startswith("강함") else 1, c.get("applicationDate", ""))
-        alive.sort(key=prio)
-        fam_done = 0
+        # ── 상세: 청구항 1항으로 최종 판정 (특허권자 → 심사 중 → 제목에 이름 순)
+        alive.sort(key=lambda c: (0 if c["_own"] else 1, 0 if c.get("registerStatus") == "공개" else 1,
+                                  0 if c["_nm_title"] else 1, c.get("applicationDate", "")))
         ob_i = ob[ob["성분"] == ing].copy()
         ob_nums = {re.sub(r"\D", "", x): x for x in ob_i["미국 특허"]}
         us_hit = defaultdict(list)
+        fam_done = 0
+        gl_reg = {reg9(x) for x in gl["특허번호"] if reg9(x)}
         for c in alive[:DETAIL_MAX]:
+            if reg9(c.get("registerNumber", "")) in gl_reg:
+                c["판정"] = "그린리스트"
+                continue
             try:
                 root = call(ing, "getBibliographyDetailInfoSearch", {"applicationNumber": c["applicationNumber"]})
             except OutOfCalls:
                 print("   호출 상한 도달 — 상세 중단")
                 break
-            if root is None:
-                continue
-            cl_ = [x.text or "" for x in root.iter("claim")]
-            c["청구항1"] = re.sub(r"\s+", " ", cl_[0])[:300] if cl_ else ""
-            c["청구항수"] = len(cl_)
-            c["유형(청구항1)"] = claim_type(cl_[0] if cl_ else "", c.get("inventionTitle", ""))
-            c["상세"] = True
-            # 패밀리: 미국 Orange Book 특허가 있는 성분에서, 특허권자·강함 후보 일부만
-            if ob_nums and fam_done < FAMILY_MAX and (c["특허권자검색"] or c["관련성"].startswith("강함")):
+            cl_ = [y.text or "" for y in root.iter("claim")] if root is not None else []
+            c1 = re.sub(r"\s+", " ", cl_[0]) if cl_ else ""
+            c["청구항1"] = c1[:300]
+            c["유형(청구항1)"] = claim_type(c1, c.get("inventionTitle", ""))
+            n1 = norm(c1)
+            in_claim = any(norm(n) and norm(n) in n1 for n in names) or (chem_ko and norm(chem_ko) in n1)
+            if c["_nm_title"] or in_claim:
+                c["판정"] = "핵심(명칭·청구항에 성분)"
+            elif c["_own"] and c["유형(청구항1)"] in ("물질", "물질형태(염·결정)", "조성·제형", "복합제·병용", "용도") and (c["_cl"] or c["_idn"]):
+                c["판정"] = "핵심(같은 출원인+계열·적응증) — 확인 필요"
+            elif c["_own"] and any(h.startswith("출원인+IPC") for h in c["찾은방법"]) and c["유형(청구항1)"] in ("물질", "물질형태(염·결정)"):
+                c["판정"] = "핵심(같은 출원인+같은 분류의 물질) — 확인 필요"
+            else:
+                c["판정"] = "참고(초록 등에만 언급)"
+            # 패밀리 (openapi 형식) — 미국 Orange Book 특허가 있을 때, 핵심 후보 일부
+            if ob_nums and fam_done < FAMILY_MAX and c["판정"].startswith("핵심"):
                 try:
-                    fr = call(ing, "patentFamilyInfo", {"applicationNumber": c["applicationNumber"]})
+                    fr = call_open(ing, "patentFamilyInfo", {"applicationNumber": c["applicationNumber"]})
                 except OutOfCalls:
                     fr = None
                 fam_done += 1
                 fams = []
                 if fr is not None:
-                    for f in fr.iter("patentFamilyInfo"):
-                        d = {x.tag: (x.text or "").strip() for x in f}
-                        fams.append(f"{d.get('countryCode', '')} {d.get('literatureNumber', '') or d.get('applicationNumber', '')}")
-                        if d.get("countryCode", "").upper() == "US":
-                            num = re.sub(r"\D", "", d.get("literatureNumber", ""))
-                            for k2 in ob_nums:
-                                if k2 and (num == k2 or num.startswith(k2) or k2 in num):
-                                    us_hit[ob_nums[k2]].append(c["applicationNumber"])
-                c["패밀리(일부)"] = "; ".join(fams[:8])
+                    for el in fr.iter():
+                        kids = {x.tag: (x.text or "").strip() for x in el}
+                        if "countryCode" in kids:
+                            fams.append(f"{kids.get('countryCode', '')} {kids.get('literatureNumber', '') or kids.get('applicationNumber', '')}")
+                            if kids.get("countryCode", "").upper() == "US":
+                                num = re.sub(r"\D", "", kids.get("literatureNumber", ""))
+                                for k2 in ob_nums:
+                                    if k2 and num and (num == k2 or k2 in num):
+                                        us_hit[ob_nums[k2]].append(c["applicationNumber"])
+                c["패밀리(일부)"] = "; ".join(fams[:10])
             time.sleep(0.2)
+        for c in alive[DETAIL_MAX:]:
+            c["판정"] = "핵심(명칭에 성분) — 청구항 안 봄" if c["_nm_title"] else "참고(상세 안 봄)"
+            c["유형(청구항1)"] = "상세 안 봄"
 
-        # ── ①②③ 나누기
-        g = green[green["성분"] == ing]
-        gl = g[(g["구분"] == "제품특허")]
-        gl_reg = {reg9(x): x for x in gl["특허번호"] if reg9(x)}
+        # ── ①②③
         et_reg = {reg9(x) for x in g.loc[g["구분"] == "기타특허", "특허번호"] if reg9(x)}
-        kip_reg = {reg9(c.get("registerNumber", "")): c for c in keep if reg9(c.get("registerNumber", ""))}
-        # ① 식약처 그린리스트(존속) + KIPRIS 로 다시 찾았는지
+        found_reg = {reg9(c.get("registerNumber", "")): c for c in keep if reg9(c.get("registerNumber", ""))}
         for _, x in gl[gl["상태"] == "등록"].iterrows():
-            hit = kip_reg.get(reg9(x["특허번호"]))
+            hit = found_reg.get(reg9(x["특허번호"]))
             S1.append({"성분": k, "특허번호": x["특허번호"], "특허권자": x["특허권자"], "만료일": x["만료일"],
-                       "발명의 명칭": x["발명의 명칭"], "KIPRIS 검색에 걸림": "예" if hit else "아니오",
-                       "KIPRIS 상태": hit.get("registerStatus", "") if hit else ""})
-        # ② 미등재 (공개·등록)
+                       "발명의 명칭": x["발명의 명칭"], "KIPRIS 검색으로 다시 찾음": "예" if hit else "아니오",
+                       "찾은 방법": ", ".join(sorted(hit["찾은방법"]))[:100] if hit else ""})
         n_new = 0
-        for c in keep:
-            if c.get("registerStatus") not in ALIVE:
+        for c in alive:
+            if c.get("판정") == "그린리스트" or reg9(c.get("registerNumber", "")) in gl_reg:
                 continue
             r9 = reg9(c.get("registerNumber", ""))
-            if r9 and r9 in gl_reg:
-                continue
             src = "식약처 기타특허에도 있음" if r9 and r9 in et_reg else "KIPRIS에서 새로 찾음"
-            n_new += src.startswith("KIPRIS")
             ad = c.get("applicationDate", "")
-            exp = f"{int(ad[:4]) + 20}-{ad[4:6]}-{ad[6:8]} (추정·연장 미반영)" if c.get("registerStatus") == "등록" and len(ad) == 8 else ""
-            S2.append({"성분": k, "상태": "심사 중(공개)" if c.get("registerStatus") == "공개" else "등록(존속)",
-                       "출원번호": c.get("applicationNumber", ""), "등록번호": c.get("registerNumber", ""),
-                       "출원인": c.get("applicantName", ""), "출원일": ad, "만료(추정)": exp,
-                       "유형(청구항1)": c.get("유형(청구항1)", "상세 안 봄"), "발명의 명칭": c.get("inventionTitle", ""),
-                       "관련성": c["관련성"], "특허권자 검색으로 찾음": "예" if c["특허권자검색"] else "",
-                       "출처": src, "찾은 방법": ", ".join(sorted(c["찾은방법"]))[:120],
-                       "청구항1(앞부분)": c.get("청구항1", ""), "패밀리(일부)": c.get("패밀리(일부)", "")})
-        # ③ 미국 Orange Book (안 끝난 것) — 한국 대응을 패밀리로 찾았는지
+            row = {"성분": k, "판정": c.get("판정", ""), "상태": "심사 중(공개)" if c.get("registerStatus") == "공개" else "등록(존속)",
+                   "출원번호": c.get("applicationNumber", ""), "등록번호": c.get("registerNumber", ""),
+                   "출원인": c.get("applicantName", ""), "출원일": ad,
+                   "만료(추정)": f"{int(ad[:4]) + 20}-{ad[4:6]}-{ad[6:8]} (연장 미반영)" if c.get("registerStatus") == "등록" and len(ad) == 8 else "",
+                   "유형(청구항1)": c.get("유형(청구항1)", ""), "발명의 명칭": c.get("inventionTitle", ""),
+                   "출처": src, "찾은 방법": ", ".join(sorted(c["찾은방법"]))[:120],
+                   "청구항1(앞부분)": c.get("청구항1", ""), "패밀리(일부)": c.get("패밀리(일부)", "")}
+            if c.get("판정", "").startswith("핵심"):
+                S2.append(row)
+                n_new += src.startswith("KIPRIS")
+            else:
+                SREF.append(row)
         ob_i["_e"] = pd.to_datetime(ob_i["만료"], errors="coerce", format="%b %d, %Y")
         n3 = 0
         for _, x in ob_i[ob_i["_e"].fillna(pd.Timestamp(0)) >= today].iterrows():
@@ -284,13 +396,14 @@ def main():
             n3 += 0 if kr else 1
             S3.append({"성분": k, "미국 특허": x["미국 특허"], "미국 만료": x["_e"].strftime("%Y-%m-%d"),
                        "물질(DS)": x["물질(DS)"], "제품(DP)": x["제품(DP)"], "용도코드": x["용도코드"], "미국 제품": x["제품명"],
-                       "한국 대응(패밀리)": ", ".join(kr) if kr else "검색 범위에서 못 찾음 → 국내 미등록 후보"})
-        refind = sum(1 for s in S1 if s["성분"] == k and s["KIPRIS 검색에 걸림"] == "예")
-        nglist = sum(1 for s in S1 if s["성분"] == k)
-        line = {"성분": k, "① 그린리스트(존속)": nglist, "① KIPRIS로 다시 찾음": f"{refind}/{nglist}",
-                "② 미등재(등록·심사 중)": sum(1 for s in S2 if s["성분"] == k),
-                "② 그중 KIPRIS에서 새로 찾음": n_new,
-                "② 그중 심사 중": sum(1 for s in S2 if s["성분"] == k and s["상태"].startswith("심사")),
+                       "한국 대응(패밀리)": ", ".join(kr) if kr else "확인한 범위에서 못 찾음 → 국내 미등록 후보"})
+        s1k = [s for s in S1 if s["성분"] == k]
+        s2k = [s for s in S2 if s["성분"] == k]
+        line = {"성분": k, "① 그린리스트(존속)": len(s1k),
+                "① KIPRIS 검색으로 다시 찾음": f"{sum(s['KIPRIS 검색으로 다시 찾음'] == '예' for s in s1k)}/{len(s1k)}",
+                "② 미등재 핵심": len(s2k), "② 그중 심사 중": sum(s["상태"].startswith("심사") for s in s2k),
+                "② 그중 KIPRIS에서 새로 찾음": n_new, "② 그중 '확인 필요'": sum("확인 필요" in s["판정"] for s in s2k),
+                "참고(초록 등에만)": sum(1 for s in SREF if s["성분"] == k),
                 "③ 미국 특허(안 끝난 것)": sum(1 for s in S3 if s["성분"] == k), "③ 한국 대응 못 찾음": n3,
                 "KIPRIS 호출 수": CALLS[ing]}
         SUMM.append(line)
@@ -298,7 +411,8 @@ def main():
 
     with pd.ExcelWriter(os.path.join(OUT, "특허대조.xlsx"), engine="openpyxl") as w:
         for name, df in [("요약", pd.DataFrame(SUMM)), ("① 그린리스트 등재", pd.DataFrame(S1)),
-                         ("② 그린리스트 미등재", pd.DataFrame(S2)), ("③ 국내 미등록(미국)", pd.DataFrame(S3))]:
+                         ("② 그린리스트 미등재(핵심)", pd.DataFrame(S2)), ("③ 국내 미등록(미국)", pd.DataFrame(S3)),
+                         ("참고(초록 등에만 언급)", pd.DataFrame(SREF))]:
             df.to_excel(w, sheet_name=name, index=False)
         for ws in w.book.worksheets:
             for col in ws.columns:
@@ -308,9 +422,13 @@ def main():
     print("\n총 호출:", TOTAL["n"], "· 성분별:", dict(CALLS))
     s2 = pd.DataFrame(S2)
     if len(s2):
-        print("\n② 예시 (심사 중·특허권자 검색 먼저):")
-        print(s2.sort_values(["상태", "특허권자 검색으로 찾음"], ascending=[False, False])
-              [["성분", "상태", "출원인", "유형(청구항1)", "발명의 명칭", "출처"]].head(25).to_string(index=False, max_colwidth=40))
+        print("\n② 핵심 (성분별 앞 8건):")
+        for kk, gg in s2.groupby("성분", sort=False):
+            print(gg[["성분", "판정", "상태", "출원인", "유형(청구항1)", "발명의 명칭"]].head(8).to_string(index=False, max_colwidth=38))
+    s3 = pd.DataFrame(S3)
+    if len(s3):
+        print("\n③:")
+        print(s3[["성분", "미국 특허", "미국 만료", "물질(DS)", "한국 대응(패밀리)"]].to_string(index=False, max_colwidth=50))
     return 0
 
 
