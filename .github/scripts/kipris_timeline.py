@@ -504,10 +504,14 @@ def main():
             for i, (_, r) in enumerate(sub.iterrows()):
                 a, rg, ex, st = r["출원일"], r["등록일"], r["만료(그린리스트 또는 추정)"], r["상태"]
                 num = r["출원번호"]
+                me = f"{r['형식 유형']} | {r['핵심 조건']}"
+                me = me[:24] + ("…" if len(me) > 24 else "")
                 if i == 0:
-                    yl.append(f"{fam_title(sub, cat)}\n{num}"); ywt.append("bold")
+                    who = K.owner_base(str(r["출원인"]).split("|")[0])[:6]
+                    star = " ★그린" if (sub["그린리스트"] == "예").any() else ""
+                    yl.append(f"{me} ({who}){star}\n{num}"); ywt.append("bold")
                 else:
-                    yl.append(f"└ 분할 {num}"); ywt.append("normal")
+                    yl.append(f"└ 분할 · {me}\n{num}"); ywt.append("normal")
                 yt.append(y)
                 if pd.notna(a):
                     al = 0.55 if r["묶음"] == "확인 필요" else 1
