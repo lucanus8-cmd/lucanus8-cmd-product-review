@@ -1266,3 +1266,31 @@ jobs:
       - name: KIPRIS Plus 법적 상태·심판·행정처리·연장 서비스 명세 읽기 (키 안 씀)
         if: inputs.what == 'kiprisdocs3'
         run: python .github/scripts/check_kipris_docs3.py
+
+      - name: 성분 1개 국내 특허 타임라인 그림 (words=성분 영문)
+        if: inputs.what == 'kiptimeline'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
+          INGS: ${{ inputs.words }}
+          ING: ${{ inputs.words }}
+          MAX_CALLS: "60"
+        run: |
+          sudo apt-get install -y -qq fonts-noto-cjk >/dev/null 2>&1 || echo "글꼴 설치 실패"
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests openpyxl matplotlib
+          python - <<'PY'
+          import base64, json, os, sys
+          sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
+          import gsheet
+          os.makedirs(".streamlit", exist_ok=True)
+          open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
+          import bootstrap
+          print("자료 만들기:", bootstrap._do_build(only={"approval", "patent"}, force=True))
+          PY
+          OUT=out/kipris_prep python .github/scripts/build_kipris_prep.py | tail -n 5
+          PREP=out/kipris_prep OUT=out/kipris_timeline python .github/scripts/kipris_timeline.py
+          git config user.name "kipris-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q --depth=1 origin data && git worktree add -q databr_kt FETCH_HEAD
+          cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline && cp ../out/kipris_timeline/* kipris_timeline/ && git add kipris_timeline
+          git diff --cached --quiet || { git commit -qm "특허 타임라인 그림" && git push -q origin data && echo "data 가지 kipris_timeline/ 에 저장함"; }
