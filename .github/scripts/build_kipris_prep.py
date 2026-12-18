@@ -121,12 +121,60 @@ def orange_book():
     return read("products.txt"), read("patent.txt")
 
 
+def _n(x):
+    return re.sub(r"[\s\-·,.()（）]", "", str(x)).lower()
+
+
+def relevance(title, names, cls, ind):
+    """발명의 명칭만 보고 매긴 관련성 (KIPRIS 에서는 초록·청구항까지 본다)."""
+    t = _n(title)
+    if not t:
+        return "명칭 없음"
+    if any(_n(v) and _n(v) in t for v in names):
+        return "강함(성분·코드 이름)"
+    c = any(_n(w) in t for w in cls)
+    i = any(_n(w) in t for w in ind)
+    if c and i:
+        return "중간(계열+적응증)"
+    if c:
+        return "중간(계열)"
+    if i:
+        return "약함(적응증만)"
+    return "명칭으로는 안 보임"
+
+
+def company_variants(n):
+    n = str(n).strip()
+    base = re.sub(r"\(주\)|㈜|주식회사|\(유\)|유한회사", "", n).strip()
+    return {n, base, f"{base} 주식회사", f"주식회사 {base}", f"{base}(주)", f"{base} 유한회사"}
+
+
+def unmask(name, cands):
+    """'한**품 주**사' 처럼 가려진 이름을 후보(허가 업체명·안 가려진 특허권자)와 맞춰 본다. 하나로 정해질 때만."""
+    out = []
+    for part in [x.strip() for x in str(name).split("|")]:
+        if "*" not in part:
+            out.append(part)
+            continue
+        rx = re.compile("^" + re.escape(part).replace("\\*", ".") + "$")
+        hit = sorted({c for c in cands if len(c) == len(part) and rx.match(c)})
+        out.append(hit[0] if len(hit) == 1 else part + (f" (후보 {len(hit)}개)" if hit else " (못 찾음)"))
+    return " | ".join(out)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     # 식약처 자료 (사이트와 같은 방식으로 만든 파일)
     pat = pd.read_parquet("scout_data/patent.parquet")
     apv = pd.read_parquet("scout_data/approval.parquet")
     import scout_sources as ss
+    cands = set()
+    for x in apv["업체명"].dropna().astype(str).unique():
+        cands |= company_variants(x)
+    for x in pat["PATENTEE"].dropna().astype(str).unique():
+        for part in x.split("|"):
+            if "*" not in part:
+                cands.add(part.strip())
     pat["_k"] = key_rules.ing_key_series(pat["INGR_ENG_NAME"])
     apv["_k"] = key_rules.ing_key_series(apv["주성분(영문)"])
     n0, m0 = len(pat), len(apv)
@@ -157,26 +205,33 @@ def main():
             for v in vals:
                 terms.append({"성분": inn, "종류": kind, "값": v})
         # 그린리스트·기타특허
+        names = [inn] + eng + kor + pc["dev"] + pc["cas"] + pc["salt"]
+        orig = {_n(x) for x in a.loc[a["신약구분"].astype(str).str.contains("신약", na=False), "업체명"]} if "신약구분" in a.columns else set()
         for no, g in p.groupby("DOMESTIC_PATENT_NO", sort=False):
             f = g.iloc[0]
-            green.append({"성분": inn, "구분": f.get("PAGE_GB_NM", ""), "특허번호": no, "특허권자": f.get("PATENTEE", ""),
+            green.append({"성분": inn, "구분": f.get("PAGE_GB_NM", ""), "특허번호": no,
+                          "특허권자": unmask(f.get("PATENTEE", ""), cands),
+                          "명칭으로 본 관련성": relevance(f.get("DOMESTIC_INVN_NM", ""), names, cls, ind),
                           "만료일": f.get("DOMESTIC_END_DATE", ""), "상태": f.get("DOMESTIC_PATENT_STATUS", ""),
                           "유형코드": f.get("PATENT_GB_CODE", ""), "발명의 명칭": f.get("DOMESTIC_INVN_NM", ""),
                           "품목 수": g["품목기준코드"].nunique()})
         gl = p[p["PAGE_GB_NM"].astype(str) == "제품특허"]
         for o in sorted({x for x in gl["PATENTEE"].astype(str) if x and x != "nan"}):
-            owners.append({"성분": inn, "출처": "그린리스트 특허권자", "이름": o})
+            rels = {relevance(t, names, cls, ind) for t in gl.loc[gl["PATENTEE"].astype(str) == o, "DOMESTIC_INVN_NM"]}
+            owners.append({"성분": inn, "출처": "그린리스트 특허권자", "이름": unmask(o, cands), "가려진 원문": o if "*" in o else "",
+                           "그 특허들의 명칭 관련성": " / ".join(sorted(rels))})
         new = a[a["신약구분"].astype(str).str.contains("신약", na=False)] if "신약구분" in a.columns else a.iloc[0:0]
         for o in sorted({x for x in new["업체명"].astype(str) if x and x != "nan"}):
-            owners.append({"성분": inn, "출처": "국내 신약 허가 업체", "이름": o})
+            owners.append({"성분": inn, "출처": "국내 신약 허가 업체", "이름": o, "가려진 원문": "", "그 특허들의 명칭 관련성": ""})
         # Orange Book
         nob = 0
         if ob_prod is not None:
             ingr = ob_prod["Ingredient"].str.upper()
-            pr = ob_prod[ingr.str.contains(inn.upper(), na=False) & ~ingr.str.contains(";", na=False)]   # 단일제만
+            pr = ob_prod[ingr.str.contains(inn.upper(), na=False) & ~ingr.str.contains(";", na=False)
+                         & (ob_prod["Appl_Type"] == "N")]   # 단일제 · 오리지널(NDA)만 — 제네릭(ANDA)은 특허를 등재하지 않는다
             apps = pr[["Appl_Type", "Appl_No", "Trade_Name", "Applicant_Full_Name", "Ingredient"]].drop_duplicates("Appl_No")
             for o in sorted(set(apps["Applicant_Full_Name"])):
-                owners.append({"성분": inn, "출처": "미국 신청 회사(Orange Book)", "이름": o})
+                owners.append({"성분": inn, "출처": "미국 오리지널 회사(Orange Book NDA)", "이름": o, "가려진 원문": "", "그 특허들의 명칭 관련성": ""})
             pp = ob_pat[ob_pat["Appl_No"].isin(apps["Appl_No"])].copy()
             pp["_ped"] = pp["Patent_No"].str.contains(r"\*PED", na=False)
             pp["Patent_No"] = pp["Patent_No"].str.replace(r"\*PED", "", regex=True).str.strip()
@@ -216,7 +271,16 @@ def main():
         print("\nOrange Book 예 (다파글리플로진):")
         for r in [r for r in obrows if r["성분"] == "dapagliflozin"][:8]:
             print("  ", r["미국 특허"], r["만료"], "DS" if r["물질(DS)"] else "", "DP" if r["제품(DP)"] else "", r["용도코드"], "|", r["제품명"][:40])
-    print("\n특허권자 예 (다파글리플로진):", [o["출처"][:6] + ":" + o["이름"] for o in owners if o["성분"] == "dapagliflozin"][:8])
+    gd = pd.DataFrame(green)
+    print("\n식약처 특허의 '명칭으로 본 관련성' (구분별):")
+    print(gd.groupby(["구분", "명칭으로 본 관련성"]).size().unstack(fill_value=0).to_string())
+    od = pd.DataFrame(owners)
+    print("\n가려진 이름 풀기:", int(od["가려진 원문"].astype(bool).sum()), "개 중 못 푼 것",
+          int(od["이름"].astype(str).str.contains("후보|못 찾음").sum()))
+    print("\n다파글리플로진 그린리스트:")
+    print(gd[(gd["성분"] == "dapagliflozin") & (gd["구분"] == "제품특허")][["특허번호", "특허권자", "명칭으로 본 관련성", "발명의 명칭"]].to_string(max_colwidth=36))
+    print("\n다파글리플로진 특허권자:")
+    print(od[od["성분"] == "dapagliflozin"][["출처", "이름", "그 특허들의 명칭 관련성"]].to_string(max_colwidth=50))
 
 
 if __name__ == "__main__":
