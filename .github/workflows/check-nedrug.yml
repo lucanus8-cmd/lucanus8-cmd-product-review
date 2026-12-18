@@ -1219,3 +1219,7 @@ jobs:
         env:
           KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
         run: python .github/scripts/check_kipris_probe.py
+
+      - name: KIPRIS Plus 포털 OpenAPI 명세 읽기 (키 안 씀)
+        if: inputs.what == 'kiprisdocs'
+        run: python .github/scripts/check_kipris_docs.py
