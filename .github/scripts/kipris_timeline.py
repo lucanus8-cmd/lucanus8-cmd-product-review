@@ -25,6 +25,8 @@ PREP = os.environ.get("PREP", "out/kipris_prep")
 OUT = os.environ.get("OUT", "out/kipris_timeline")
 CAND_MAX = int(os.environ.get("CAND_MAX") or "35")   # 후보 서지상세 최대 건수
 TODAY = pd.Timestamp(date.today())
+GENERIC = re.compile(r"^(헤테로|사이클|시클로|싸이클|아릴|알킬|알콕시|알케닐|알키닐|페닐|벤질|아미노|카르보닐|카복실|카르복실|하이드록시$|히드록시$|메틸|에틸|프로필|부틸)"
+                     r"|사이클릭$|시클릭$|헤테로아릴|헤테로사이클|헤테로시클")
 CATS = ["물질", "용도", "기타", "확인 필요"]
 CAT_TITLE = {"물질": "물질특허", "용도": "용도·용량 특허", "기타": "기타 (결정형·제형·제법·복합제)", "확인 필요": "확인 필요 (같은 출원인·계열)"}
 CAT_BG = {"물질": "#e8eef9", "용도": "#e9f4ea", "기타": "#fbf1e3", "확인 필요": "#f1f1f1"}
@@ -164,9 +166,14 @@ def main():
     # 물질특허 청구항 1항의 한글 화학명 조각, 출원인
     chem = ""
     owners = []
+    # 화학명 조각은 그린리스트 물질특허 → 그 밖의 물질특허 순으로. 흔한 화학 낱말(헤테로사이클릭 등)은 버린다.
+    srt = sorted(apps.items(), key=lambda kv: ("그린리스트" not in kv[1].get("찾은방법", set()), kv[0]))
+    for an, r in srt:
+        if not chem and category(r.get("유형", ""), r.get("inventionTitle", ""), r.get("청구항1", "")) == "물질":
+            c = K.chem_fragment(r.get("청구항1", ""))
+            if c and not GENERIC.search(c):
+                chem = c
     for an, r in apps.items():
-        if category(r.get("유형", ""), r.get("inventionTitle", ""), r.get("청구항1", "")) == "물질" and not chem:
-            chem = K.chem_fragment(r.get("청구항1", ""))
         for part in (r.get("applicantName", "") or "").split("|"):
             b = K.owner_base(part)
             if b and b not in owners:
@@ -178,8 +185,12 @@ def main():
     if chem:
         rows, tc = K.items(K.call(ING, "getAdvancedSearch", {"claimScope": chem, "numOfRows": 200}))
         print(f"청구항 '{chem}': {tc}건")
-        for r in rows:
-            put(cand, r, f"화학명:{chem}")
+        if tc > 150:
+            print("   → 너무 많음(흔한 낱말) — 화학명 검색 결과는 쓰지 않음")
+        else:
+            for r in rows:
+                if K.PHARMA_IPC.search(r.get("ipcNumber", "")):      # 의약 분류(A61K·A61P·C07…)만
+                    put(cand, r, f"화학명:{chem}")
     for o in owners:
         for w in words:
             rows, tc = K.items(K.call(ING, "getAdvancedSearch", {"applicant": o, "inventionTitle": w, "numOfRows": 100}))
