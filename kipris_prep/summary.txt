@@ -7,4 +7,4 @@ mirabegron     키 MIRABEGRON     | 검색어: 개발코드 12 · CAS 1 · 화�
 dapagliflozin  키 DAPAGLIFLOZIN  | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 8 | 그린리스트 15건 · 기타특허 40건 | Orange Book 특허 17건 | 특허권자 7곳
 tofacitinib    키 TOFACITINIB    | 검색어: 개발코드 12 · CAS 2 · 화학명 있음 · 한글명 5 | 그린리스트 6건 · 기타특허 21건 | Orange Book 특허 4건 | 특허권자 5곳
 vibegron       키 VIBEGRON       | 검색어: 개발코드 11 · CAS 1 · 화학명 있음 · 한글명 2 | 그린리스트 1건 · 기타특허 3건 | Orange Book 특허 5건 | 특허권자 3곳
-linagliptin    키 LINAGLIPTIN    | 검색어: 개발코드 12 · CAS 2 · 화학명 있음 · 한글명 4 | 그린리스트 8건 · 기타특허 64건 | Orange Book 특허 10건 | 특허권자 6곳
+linagliptin    키 LINAGLIPTIN    | 검색어: 개발코드 12 · CAS 2 · 화학명 있음 · 한글명 4 | 그린리스트 8건 · 기타특허 64건 | Orange Book 특허 10건 | 특허권자 5곳
