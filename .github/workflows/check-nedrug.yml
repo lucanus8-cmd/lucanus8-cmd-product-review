@@ -1223,3 +1223,7 @@ jobs:
       - name: KIPRIS Plus 포털 OpenAPI 명세 읽기 (키 안 씀)
         if: inputs.what == 'kiprisdocs'
         run: python .github/scripts/check_kipris_docs.py
+
+      - name: KIPRIS Plus 오퍼레이션 상세·통합설명서 링크 읽기 (키 안 씀)
+        if: inputs.what == 'kiprisdocs2'
+        run: python .github/scripts/check_kipris_docs2.py
