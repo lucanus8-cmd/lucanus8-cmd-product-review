@@ -1,0 +1,10 @@
+upadacitinib   키 UPADACITINIB   | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 2 | 그린리스트 3건 · 기타특허 5건 | Orange Book 특허 45건 | 특허권자 4곳
+tegoprazan     키 TEGOPRAZAN     | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 3 | 그린리스트 5건 · 기타특허 20건 | Orange Book 특허 0건 | 특허권자 3곳
+empagliflozin  키 EMPAGLIFLOZIN  | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 8 | 그린리스트 37건 · 기타특허 102건 | Orange Book 특허 48건 | 특허권자 22곳
+edoxaban       키 EDOXABAN       | 검색어: 개발코드 12 · CAS 2 · 화학명 있음 · 한글명 4 | 그린리스트 6건 · 기타특허 23건 | Orange Book 특허 2건 | 특허권자 4곳
+apixaban       키 APIXABAN       | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 3 | 그린리스트 4건 · 기타특허 37건 | Orange Book 특허 6건 | 특허권자 20곳
+mirabegron     키 MIRABEGRON     | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 3 | 그린리스트 8건 · 기타특허 16건 | Orange Book 특허 12건 | 특허권자 15곳
+dapagliflozin  키 DAPAGLIFLOZIN  | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 8 | 그린리스트 46건 · 기타특허 89건 | Orange Book 특허 36건 | 특허권자 39곳
+tofacitinib    키 TOFACITINIB    | 검색어: 개발코드 12 · CAS 2 · 화학명 있음 · 한글명 5 | 그린리스트 6건 · 기타특허 21건 | Orange Book 특허 8건 | 특허권자 27곳
+vibegron       키 VIBEGRON       | 검색어: 개발코드 12 · CAS 1 · 화학명 있음 · 한글명 2 | 그린리스트 1건 · 기타특허 3건 | Orange Book 특허 5건 | 특허권자 3곳
+linagliptin    키 LINAGLIPTIN    | 검색어: 개발코드 12 · CAS 2 · 화학명 있음 · 한글명 8 | 그린리스트 38건 · 기타특허 117건 | Orange Book 특허 53건 | 특허권자 30곳
