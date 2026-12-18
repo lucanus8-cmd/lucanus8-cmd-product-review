@@ -1262,3 +1262,7 @@ jobs:
         run: |
           python -m pip install --quiet requests
           python .github/scripts/check_us_patents.py
+
+      - name: KIPRIS Plus 법적 상태·심판·행정처리·연장 서비스 명세 읽기 (키 안 씀)
+        if: inputs.what == 'kiprisdocs3'
+        run: python .github/scripts/check_kipris_docs3.py
