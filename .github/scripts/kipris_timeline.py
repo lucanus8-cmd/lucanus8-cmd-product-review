@@ -36,11 +36,13 @@ def summarize(title, c1, typ):
         ds = sorted({float(v) for v in doses})
         bits.append(f"{ds[0]:g}mg" if len(ds) == 1 else f"{ds[0]:g}–{ds[-1]:g}mg")
     for w, lab in [("전립선", "BPH 환자"), ("디곡신", "디곡신 병용"), ("치료 경험", "치료 경험 환자"), ("방광출구", "방광출구폐쇄"),
-                   ("남성", "남성"), ("결정", "결정형"), ("염", "염")]:
+                   ("결정", "결정형")]:
         if w in s and lab not in bits:
             bits.append(lab)
             if len(bits) >= 3:
                 break
+    if re.search(r"(효능제|억제제|길항제|작용제)(로서|으로서)의", title or "") or re.search(r"화합물\s*$", title or ""):
+        typ = "물질"
     head = {"물질": "물질특허", "물질형태(염·결정)": "물질형태", "용도": "용도/용량특허", "조성·제형": "조성·제형",
             "복합제·병용": "복합제", "제법": "제법"}.get(typ, typ or "특허")
     return head, ", ".join(bits) if bits else (title or "")[:22]
@@ -123,10 +125,17 @@ def main():
 
     rows = []
     for rt, members in groups.items():
-        members.sort(key=lambda a: apps[a].get("applicationDate", ""))
+        members.sort(key=lambda a: a)                 # 출원번호 순 = 원출원 → 분할
+        claims_all = " ".join(apps[a].get("청구항1", "") for a in members)
         for a in members:
             r = apps[a]
             ad, rg = d8(r.get("applicationDate")), d8(r.get("registerDate"))
+            if r.get("원출원"):
+                # 분할출원은 출원일이 원출원 날짜로 나온다 → 실제 낸 해는 출원번호의 연도(10-2025-…)
+                yr = int(a[2:6]) if a[2:6].isdigit() else None
+                if yr and pd.notna(ad) and yr > ad.year:
+                    od = d8(r.get("openDate"))
+                    ad = max(pd.Timestamp(f"{yr}-01-01"), od - pd.DateOffset(months=1)) if pd.notna(od) and od.year == yr else pd.Timestamp(f"{yr}-06-01")
             st = r.get("registerStatus", "")
             exp = pd.NaT
             gm = gl_reg.get(K.reg9(r.get("registerNumber", "")))
@@ -136,7 +145,7 @@ def main():
             if pd.isna(exp) and st == "등록":
                 ref = d8(r.get("국제출원일")) if r.get("국제출원일") else ad
                 exp = ref + pd.DateOffset(years=20) if pd.notna(ref) else pd.NaT
-            head, sub = summarize(r.get("inventionTitle", ""), r.get("청구항1", ""), r.get("유형", ""))
+            head, sub = summarize(r.get("inventionTitle", ""), r.get("청구항1", "") or claims_all, r.get("유형", ""))
             rows.append({"계열": rt, "출원번호": f"{a[:2]}-{a[2:6]}-{a[6:]}", "상태": st, "최종처분": r.get("최종처분", ""),
                          "출원일": ad, "등록일": rg, "만료(그린리스트 또는 추정)": exp, "원출원": r.get("원출원", ""),
                          "유형": r.get("유형", ""), "줄 이름": head, "요약": sub, "출원인": r.get("applicantName", ""),
@@ -149,7 +158,7 @@ def main():
     # 계열 순서: 물질 먼저, 그다음 첫 출원일 순
     first = df.groupby("계열")["출원일"].min()
     isub = df.groupby("계열")["유형"].apply(lambda s: 0 if any("물질" == x for x in s) or any(df.loc[s.index, "그린리스트"] == "예") else 1)
-    order = sorted(first.index, key=lambda k: (isub[k], first[k]))
+    order = sorted(first.index, key=lambda k: (isub[k], first[k], k))
 
     # 6) 제품 사건
     ev = []
@@ -197,7 +206,7 @@ def main():
     for k in order:
         sub = df[df["계열"] == k].sort_values("출원일")
         lanes.append(sub)
-    H = 1.0 + 0.62 * sum(len(s) for s in lanes) + 0.5 * len(lanes)
+    H = 1.6 + 0.55 * sum(len(s) for s in lanes) + 0.45 * len(lanes)
     fig, ax = plt.subplots(figsize=(15, max(5, H)))
     y = 0
     yt, yl = [], []
@@ -205,10 +214,9 @@ def main():
     xmax = max(df["만료(그린리스트 또는 추정)"].max() if df["만료(그린리스트 또는 추정)"].notna().any() else TODAY, TODAY) + pd.DateOffset(years=1)
     # 제품 사건 줄
     y -= 1
-    for d, lab in ev:
-        if pd.notna(d):
-            ax.plot(d, y, "o", color="#333", ms=7)
-            ax.annotate(f"{lab}\n({d:%Y.%m.%d})", (d, y), textcoords="offset points", xytext=(0, 9), ha="center", fontsize=8)
+    for i, (d, lab) in enumerate(sorted([e for e in ev if pd.notna(e[0])])):
+        ax.plot(d, y, "o", color="#333", ms=7)
+        ax.annotate(f"{lab}\n({d:%Y.%m.%d})", (d, y), textcoords="offset points", xytext=(0, 9 if i % 2 == 0 else -26), ha="center", fontsize=8)
     yt.append(y); yl.append("제품·허가")
     y -= 0.8
     for sub in lanes:
@@ -244,7 +252,9 @@ def main():
             ax.annotate(f"{note}{r['출원번호']} · 출원 {a:%Y-%m}", (a, y), xytext=(0, 7), textcoords="offset points", fontsize=7, color="#444")
         mid = (top + y) / 2 - 0.3
         f0 = sub.iloc[0]
-        lab = f"{f0['줄 이름']}\n{f0['요약']}" + ("\n(그린리스트)" if (sub["그린리스트"] == "예").any() else "")
+        best = max(sub["요약"], key=lambda v: (("mg" in v), len(v)))
+        nums = ", ".join(sub["출원번호"])
+        lab = f"{f0['줄 이름']}\n{best}\n({nums})" + ("\n· 그린리스트" if (sub["그린리스트"] == "예").any() else "")
         yt.append(mid); yl.append(lab)
         ax.axhspan(y - 0.4, top - 0.1, color="#f3f4f8" if len(yt) % 2 else "white", zorder=-1)
         y -= 0.5
@@ -253,15 +263,16 @@ def main():
         ax.annotate(f"물질특허 만료 {sub_exp:%Y-%m-%d}", (sub_exp, 0), xytext=(4, -2), textcoords="offset points", fontsize=8, color=GREEN)
     ax.axvline(TODAY, ls=":", color="#999", lw=0.8)
     ax.set_yticks(yt)
-    ax.set_yticklabels(yl, fontsize=8.5)
+    ax.set_yticklabels(yl, fontsize=8)
     ax.set_xlim(xmin, xmax)
-    ax.set_ylim(y, 0.8)
+    ax.set_ylim(y, -0.3)
     ax.xaxis.set_major_locator(mdates.YearLocator(2))
     ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
     ax.grid(axis="x", color="#e5e5e5")
     for s_ in ("top", "right", "left"):
         ax.spines[s_].set_visible(False)
-    ax.set_title(f"{kor} 국내 특허 타임라인 (1차본 — 거절·취하 날짜는 2차본에서)", fontsize=14, loc="left", color=BLUE, fontweight="bold")
+    ax.set_title(f"{kor} 국내 특허 타임라인", fontsize=16, loc="left", color=BLUE, fontweight="bold")
+    fig.text(0.99, 0.005, "1차본 · 거절·취하 날짜는 2차본에서 채움 · 자료: KIPRIS·구글 특허·식약처·FDA", ha="right", fontsize=7, color="#777")
     from matplotlib.patches import Patch
     from matplotlib.lines import Line2D
     ax.legend(handles=[Patch(color=GREEN, label="등록·유효"), Patch(color=YEL, label="심사 중·공개"), Patch(color=GRAY, label="끝난 출원"),
