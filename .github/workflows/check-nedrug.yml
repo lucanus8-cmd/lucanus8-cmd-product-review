@@ -1234,7 +1234,7 @@ jobs:
           GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
           KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
           INGS: ${{ inputs.words }}
-          MAX_CALLS: "220"
+          MAX_CALLS: "230"
         run: |
           python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests openpyxl
           python - <<'PY'
