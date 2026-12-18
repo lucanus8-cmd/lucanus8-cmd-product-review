@@ -58,6 +58,8 @@ ING = {
                     ["type 2 diabetes", "제2형 당뇨"]),
 }
 DEV = re.compile(r"^[A-Z]{1,6}[- ]?\d{2,8}[A-Z]?$")
+DEV_NOISE = re.compile(r"^(DTXSID|DTXCID|MFCD|CHEMBL|SCHEMBL|GTPL|DB\d|AKOS|AS-|HY-|CS-|BCP|EX-A|ZINC|NSC|UNII|SB\d|BDBM|CCG-|J\d|Q\d|D\d{4})", re.I)
+SALT_NOISE = re.compile(r"\[|component|CRS|standard|13C|\bD\d\b|impurity|metabolite", re.I)
 CAS = re.compile(r"^\d{2,7}-\d{2}-\d$")
 
 
@@ -90,9 +92,10 @@ def pubchem(name):
             t = s.strip()
             if CAS.match(t) and t not in out["cas"]:
                 out["cas"].append(t)
-            elif DEV.match(t.upper()) and t.upper() == t and t not in out["dev"]:
+            elif DEV.match(t.upper()) and t.upper() == t and not DEV_NOISE.match(t) and t not in out["dev"]:
                 out["dev"].append(t)
-            elif name.lower() in t.lower() and t.lower() != name.lower() and len(t) < 60 and t not in out["salt"]:
+            elif (name.lower() in t.lower() and t.lower() != name.lower() and len(t) < 60
+                  and not SALT_NOISE.search(t) and t not in out["salt"]):
                 out["salt"].append(t)
         time.sleep(0.4)
         p = json.loads(get(f"https://pubchem.ncbi.nlm.nih.gov/rest/pug/compound/cid/{out['cid']}/property/IUPACName/JSON"))
@@ -123,9 +126,14 @@ def main():
     # 식약처 자료 (사이트와 같은 방식으로 만든 파일)
     pat = pd.read_parquet("scout_data/patent.parquet")
     apv = pd.read_parquet("scout_data/approval.parquet")
+    import scout_sources as ss
     pat["_k"] = key_rules.ing_key_series(pat["INGR_ENG_NAME"])
     apv["_k"] = key_rules.ing_key_series(apv["주성분(영문)"])
-    print(f"식약처 특허 {len(pat):,}줄 · 허가 {len(apv):,}줄")
+    n0, m0 = len(pat), len(apv)
+    # 복합제(다른 성분과 섞인 품목)의 특허·업체는 상대 성분 것이 섞이므로 단일제 품목만 본다
+    pat = pat[ss.is_single_series(pat["INGR_NAME"].astype(str).fillna(""), pat["INGR_ENG_NAME"].astype(str).fillna(""))]
+    apv = apv[ss.is_single_series(apv["주성분"].astype(str).fillna(""), apv["주성분(영문)"].astype(str).fillna(""))]
+    print(f"식약처 특허 {n0:,}줄 → 단일제 {len(pat):,} · 허가 {m0:,}줄 → 단일제 {len(apv):,}")
 
     try:
         ob_prod, ob_pat = orange_book()
@@ -164,12 +172,17 @@ def main():
         # Orange Book
         nob = 0
         if ob_prod is not None:
-            pr = ob_prod[ob_prod["Ingredient"].str.upper().str.contains(inn.upper(), na=False)]
+            ingr = ob_prod["Ingredient"].str.upper()
+            pr = ob_prod[ingr.str.contains(inn.upper(), na=False) & ~ingr.str.contains(";", na=False)]   # 단일제만
             apps = pr[["Appl_Type", "Appl_No", "Trade_Name", "Applicant_Full_Name", "Ingredient"]].drop_duplicates("Appl_No")
             for o in sorted(set(apps["Applicant_Full_Name"])):
                 owners.append({"성분": inn, "출처": "미국 신청 회사(Orange Book)", "이름": o})
-            pp = ob_pat[ob_pat["Appl_No"].isin(apps["Appl_No"])]
+            pp = ob_pat[ob_pat["Appl_No"].isin(apps["Appl_No"])].copy()
+            pp["_ped"] = pp["Patent_No"].str.contains(r"\*PED", na=False)
+            pp["Patent_No"] = pp["Patent_No"].str.replace(r"\*PED", "", regex=True).str.strip()
             for no, g in pp.groupby("Patent_No"):
+                ped = g[g["_ped"]]
+                g = g[~g["_ped"]] if (~g["_ped"]).any() else g
                 ap = apps[apps["Appl_No"].isin(g["Appl_No"])]
                 obrows.append({"성분": inn, "미국 특허": no, "만료": g["Patent_Expire_Date_Text"].iloc[0],
                                "물질(DS)": "Y" if (g["Drug_Substance_Flag"] == "Y").any() else "",
@@ -177,7 +190,8 @@ def main():
                                "용도코드": ", ".join(sorted({x for x in g["Patent_Use_Code"] if x})),
                                "제품명": ", ".join(sorted(set(ap["Trade_Name"]))),
                                "성분(원문)": ", ".join(sorted(set(ap["Ingredient"])))[:120],
-                               "회사": ", ".join(sorted(set(ap["Applicant_Full_Name"])))})
+                               "회사": ", ".join(sorted(set(ap["Applicant_Full_Name"]))),
+                               "소아 독점 연장": ped["Patent_Expire_Date_Text"].iloc[0] if len(ped) else ""})
                 nob += 1
         for w in cls:
             rel.append({"성분": inn, "종류": "계열·기전", "단어": w})
