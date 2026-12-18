@@ -1213,3 +1213,9 @@ jobs:
             cd databr_k && git checkout -q -B data && mkdir -p kipris_prep && cp ../out/kipris_prep/* kipris_prep/ && git add kipris_prep
             git diff --cached --quiet || { git commit -qm "KIPRIS 대조 준비 (시범 10개 성분)" && git push -q origin data && echo "data 가지 kipris_prep/ 에 저장함"; }
           fi
+
+      - name: KIPRIS Plus 키·주소 형식 확인 (10건 이하 호출, 키는 출력 안 함)
+        if: inputs.what == 'kiprisprobe'
+        env:
+          KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
+        run: python .github/scripts/check_kipris_probe.py
