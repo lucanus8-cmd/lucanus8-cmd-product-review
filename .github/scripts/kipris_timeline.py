@@ -174,7 +174,8 @@ def main():
     rd = lambda f: pd.read_csv(os.path.join(PREP, f), dtype=str).fillna("")
     terms, green, ob, rel = rd("terms.csv"), rd("greenlist.csv"), rd("orangebook.csv"), rd("relevance.csv")
     t = terms[terms["성분"] == ING]
-    kor = K.KOR.get(ING, ING)
+    kv = list(t.loc[t["종류"] == "한글 성분명", "값"])
+    kor = K.KOR.get(ING) or (kv[0] if kv else ING)
     names = [ING, kor] + [v for v in t.loc[t["종류"].str.contains("염|한글명"), "값"] if 3 <= len(v) <= 60]
     nnames = [K.norm(n) for n in names if len(K.norm(n)) >= 4]
     r_ = rel[rel["성분"] == ING]
@@ -655,6 +656,9 @@ def main():
                       {"항목": "저장본 사용", "값": K.CACHED["n"]}, {"항목": "알림", "값": STOPPED["why"]}]).to_excel(xw, sheet_name="요약", index=False)
     print(out_df[["계열 묶음", "출원번호", "상태", "출원일", "형식 유형", "적응증", "핵심 조건", "출원인"]].to_string(index=False))
     print("사건:", ev, "· KIPRIS 호출:", K.TOTAL["n"], "· 저장본 사용:", K.CACHED["n"], STOPPED["why"])
+    import json
+    json.dump({"ing": ING, "kor": kor, "calls": K.TOTAL["n"], "cached": K.CACHED["n"]},
+              open(os.environ.get("META", "out/kipris_meta.json"), "w", encoding="utf-8"), ensure_ascii=False)
     return 0
 
 

@@ -70,9 +70,9 @@ ING = {
                    ["gastroesophageal reflux", "erosive esophagitis", "gastritis", "gastric ulcer",
                     "위식도역류", "미란성 식도염", "위염", "위궤양"]),
 }
-_ONLY = [x.strip() for x in (os.environ.get("INGS") or "").split(",") if x.strip()]
+_ONLY = [x.strip().lower() for x in (os.environ.get("INGS") or "").split(",") if x.strip()]
 if _ONLY:
-    ING = {k: v for k, v in ING.items() if k in _ONLY}
+    ING = {k: ING.get(k, ([], [])) for k in _ONLY}       # 목록에 없는 성분도 받는다(계열·적응증 낱말 없이)
 # 한글 성분명(염 뗀 이름) — 식약처 자료의 한글명은 '다파글리플로진프로판디올수화물'처럼 염이 붙어 있어 따로 둔다
 KOR = {"upadacitinib": "우파다시티닙", "tegoprazan": "테고프라잔", "empagliflozin": "엠파글리플로진",
        "edoxaban": "에독사반", "apixaban": "아픽사반", "mirabegron": "미라베그론", "dapagliflozin": "다파글리플로진",
@@ -245,6 +245,11 @@ def main():
         a = apv[apv["_k"] == key]
         kor = sorted({x for x in p["INGR_NAME"].astype(str) if x and x != "nan"} |
                      {x for x in a.get("주성분", pd.Series(dtype=str)).astype(str) if x and x != "nan"})[:8]
+        if inn not in KOR:
+            # 목록에 없는 성분: 식약처 한글명에서 염·수화물 꼬리를 뗀 가장 짧은 이름
+            base = sorted({re.sub(r"(염산염|황산염|말레산염|타르타르산염|베실산염|메실산염|숙신산염|푸마르산염|나트륨|칼륨|칼슘|"
+                                  r"수화물|무수물|일수화물|이수화물|반수화물|L-|D-)+$", "", x) for x in kor if re.search(r"[가-힣]", x)}, key=len)
+            KOR[inn] = base[0] if base else inn
         eng = sorted({x for x in p["INGR_ENG_NAME"].astype(str) if x and x != "nan"})[:8]
         for kind, vals in [("국제일반명", [inn]), ("한글 성분명", [KOR[inn]]), ("염·영문 표기(식약처)", eng), ("염·영문 표기(PubChem)", pc["salt"]),
                            ("한글명(식약처)", kor), ("개발코드", pc["dev"]), ("CAS", pc["cas"]),

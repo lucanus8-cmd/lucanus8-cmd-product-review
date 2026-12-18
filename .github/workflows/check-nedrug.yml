@@ -1289,13 +1289,28 @@ jobs:
           import bootstrap
           print("자료 만들기:", bootstrap._do_build(only={"approval", "patent"}, force=True))
           PY
+          ING="$(echo "$ING" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9 -' | sed 's/^ *//;s/ *$//')"
+          if [ -z "$ING" ]; then echo "성분 이름이 비었음"; exit 1; fi
+          export ING INGS="$ING"
           OUT=out/kipris_prep python .github/scripts/build_kipris_prep.py | tail -n 5
           mkdir -p out/kipris_cache
           (git fetch -q --depth=1 origin data && git archive FETCH_HEAD kipris_cache | tar -x -C out/) 2>/dev/null || echo "저장본 없음 — 처음부터 받음"
           ls out/kipris_cache | wc -l | xargs echo "KIPRIS 저장본 수:"
-          PREP=out/kipris_prep OUT=out/kipris_timeline python .github/scripts/kipris_timeline.py
+          PREP=out/kipris_prep OUT=out/kipris_timeline META=out/kipris_meta.json python .github/scripts/kipris_timeline.py
           git config user.name "kipris-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch -q --depth=1 origin data && git worktree add -q databr_kt FETCH_HEAD
-          cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline && rm -f kipris_timeline/timeline_"$ING"* && cp ../out/kipris_timeline/* kipris_timeline/ && mkdir -p kipris_cache && cp ../out/kipris_cache/* kipris_cache/ 2>/dev/null; git add kipris_timeline kipris_cache
-          git diff --cached --quiet || { git commit -qm "특허 타임라인 그림" && git push -q origin data && echo "data 가지 kipris_timeline/ 에 저장함"; }
+          # 여러 요청이 겹쳐도 덮어쓰지 않게: 최신 data 가지에 다시 얹고 목록·사용량을 다시 만든 뒤 올린다(최대 4번)
+          ok=0
+          for t in 1 2 3 4; do
+            rm -rf databr_kt; git worktree prune
+            git fetch -q --depth=1 origin data && git worktree add -q databr_kt FETCH_HEAD || { sleep 10; continue; }
+            ( cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline kipris_cache \
+              && rm -f kipris_timeline/timeline_"$ING".* kipris_timeline/timeline_"$ING"_*.png \
+              && cp ../out/kipris_timeline/* kipris_timeline/ && { cp ../out/kipris_cache/* kipris_cache/ 2>/dev/null || true; } \
+              && python ../.github/scripts/kipris_index.py kipris_timeline ../out/kipris_meta.json \
+              && git add kipris_timeline kipris_cache \
+              && { git diff --cached --quiet || git commit -qm "특허 타임라인: $ING"; } \
+              && git push -q origin data ) && { ok=1; echo "data 가지 kipris_timeline/ 에 저장함"; break; }
+            echo "올리기 실패 — 다시 시도 ($t)"; sleep $((t * 15))
+          done
+          [ "$ok" = 1 ] || { echo "data 가지에 올리지 못함"; exit 1; }
