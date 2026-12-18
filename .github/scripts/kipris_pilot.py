@@ -185,6 +185,35 @@ def us_match(fams, ob_nums):
     return hit
 
 
+GP_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"}
+
+
+def google_patent(no):
+    """구글 특허에서 미국 특허 1건: 제목·권리자·우선일·청구항 1항·한국 패밀리(출원번호·등록번호). KIPRIS 한도와 무관."""
+    from html import unescape
+    out = {"제목": "", "권리자": "", "우선일": "", "청구항1": "", "kr_app": [], "kr_reg": []}
+    html = ""
+    for suf in ("B2", "B1", ""):
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"https://patents.google.com/patent/US{no}{suf}/en", headers=GP_UA), timeout=60) as r:
+                html = r.read().decode("utf-8", "replace")
+            break
+        except Exception:  # noqa: BLE001
+            continue
+    if not html:
+        return out
+    m = re.search(r'<meta name="DC.title" content="([^"]+)"', html)
+    out["제목"] = unescape(m.group(1)).strip() if m else ""
+    out["권리자"] = ", ".join(unescape(x) for x in re.findall(r'<meta name="DC.contributor" content="([^"]+)" scheme="assignee"', html))
+    m = re.search(r'<time itemprop="priorityDate"[^>]*>([^<]+)</time>', html)
+    out["우선일"] = m.group(1) if m else ""
+    m = re.search(r'<div[^>]*class="claim"[^>]*num="0*1"[^>]*>(.*?)</div>\s*</div>', html, re.S)
+    out["청구항1"] = " ".join(unescape(re.sub(r"<[^>]+>", " ", m.group(1))).split())[:300] if m else ""
+    out["kr_app"] = sorted(set(re.findall(r"KR(10\d{11})A", html)))
+    out["kr_reg"] = sorted({x[:9] for x in re.findall(r"KR(10\d{7})B1", html)})
+    return out
+
+
 def reg9(x):
     d = re.sub(r"\D", "", str(x))
     return d[:9] if len(d) >= 9 else ""
@@ -408,6 +437,52 @@ def main():
                 c["판정"], c["증거"] = "참고", "상세 안 봄"
             c["유형(청구항1)"] = "상세 안 봄"
 
+        # ── 미국 Orange Book 특허 → 구글 특허(제목·청구항 1항·한국 패밀리) → 한국 출원 상태(KIPRIS)
+        ob_i["_e"] = pd.to_datetime(ob_i["만료"], errors="coerce", format="%b %d, %Y")
+        gp = {}
+        bykey = {re.sub(r"\D", "", a): c for a, c in cand.items()}
+        for _, x in ob_i[ob_i["_e"].fillna(pd.Timestamp(0)) >= today].iterrows():
+            info = google_patent(re.sub(r"\D", "", x["미국 특허"]))
+            gp[x["미국 특허"]] = info
+            time.sleep(1.0)
+            for app in info["kr_app"]:
+                c = bykey.get(app)
+                if c is None:
+                    try:
+                        rows, _ = items(call(ing, "getAdvancedSearch", {"applicationNumber": app, "numOfRows": 5}))
+                    except OutOfCalls:
+                        rows = []
+                    if not rows:
+                        continue
+                    c = dict(rows[0], 찾은방법={"미국 등재 특허의 한국 패밀리(구글 특허)"}, 특허권자검색="",
+                             _nm_title=False, _own=True, _cl=False, _idn=False)
+                    cand[rows[0].get("applicationNumber", app)] = c
+                    bykey[app] = c
+                    keep.append(c)
+                    if c.get("registerStatus") in ALIVE and reg9(c.get("registerNumber", "")) not in gl_reg:
+                        try:
+                            root = call(ing, "getBibliographyDetailInfoSearch", {"applicationNumber": c["applicationNumber"]})
+                        except OutOfCalls:
+                            root = None
+                        cl_ = [y.text or "" for y in root.iter("claim")] if root is not None else []
+                        c["청구항1"] = re.sub(r"\s+", " ", cl_[0])[:300] if cl_ else ""
+                        c["유형(청구항1)"] = claim_type(cl_[0] if cl_ else "", c.get("inventionTitle", ""))
+                        alive.append(c)
+                else:
+                    c["찾은방법"].add("미국 등재 특허의 한국 패밀리(구글 특허)")
+                ev = "미국 Orange Book 특허 " + x["미국 특허"] + "와 같은 패밀리(구글 특허)"
+                if c.get("판정") != "그린리스트":
+                    old = c.get("증거", "") if c.get("판정") == "핵심" else ""
+                    c["판정"] = "핵심"
+                    c["증거"] = (old + " / " + ev) if old else ev
+                lab = {"공개": "심사 중", "등록": "등록"}.get(c.get("registerStatus", ""), c.get("registerStatus", "") or "?")
+                gl_mark = " · 그린리스트" if reg9(c.get("registerNumber", "")) in gl_reg else ""
+                us_hit[x["미국 특허"]].append(f"{c.get('applicationNumber', app)}({lab}{gl_mark})")
+            for rg in info["kr_reg"]:
+                if rg in gl_reg and not any("그린리스트" in h for h in us_hit[x["미국 특허"]]):
+                    us_hit[x["미국 특허"]].append(f"등록 {rg[:2]}-{rg[2:]}(그린리스트)")
+        print(f"   구글 특허: 미국 특허 {len(gp)}건 · 한국 패밀리 있음 {sum(1 for v in gp.values() if v['kr_app'] or v['kr_reg'])}건")
+
         # ── ①②③
         et_reg = {reg9(x) for x in g.loc[g["구분"] == "기타특허", "특허번호"] if reg9(x)}
         found_reg = {reg9(c.get("registerNumber", "")): c for c in keep if reg9(c.get("registerNumber", ""))}
@@ -437,14 +512,26 @@ def main():
                 SCHK.append(row)
             else:
                 SREF.append(row)
-        ob_i["_e"] = pd.to_datetime(ob_i["만료"], errors="coerce", format="%b %d, %Y")
         n3 = 0
         for _, x in ob_i[ob_i["_e"].fillna(pd.Timestamp(0)) >= today].iterrows():
-            kr = us_hit.get(x["미국 특허"], [])
-            n3 += 0 if kr else 1
+            kr = list(dict.fromkeys(us_hit.get(x["미국 특허"], [])))
+            info = gp.get(x["미국 특허"], {})
+            pr = pd.to_datetime(info.get("우선일", ""), errors="coerce")
+            if kr:
+                verdict = "한국에 있음"
+            elif pd.notna(pr) and pr + pd.DateOffset(months=31) < today:
+                verdict = f"국내 미등록 확정 (우선일 {pr:%Y-%m}, 한국 출원 기한 지남)"
+                n3 += 1
+            elif pd.notna(pr):
+                verdict = f"국내 미등록 — 아직 한국 출원 가능 (~{(pr + pd.DateOffset(months=31)):%Y-%m})"
+                n3 += 1
+            else:
+                verdict = "국내 미등록 후보 (우선일 확인 못 함)"
+                n3 += 1
             S3.append({"성분": k, "미국 특허": x["미국 특허"], "미국 만료": x["_e"].strftime("%Y-%m-%d"),
                        "물질(DS)": x["물질(DS)"], "제품(DP)": x["제품(DP)"], "용도코드": x["용도코드"], "미국 제품": x["제품명"],
-                       "한국 대응(패밀리)": ", ".join(kr) if kr else "확인한 범위에서 못 찾음 → 국내 미등록 후보"})
+                       "제목": info.get("제목", ""), "권리자": info.get("권리자", ""), "우선일": info.get("우선일", ""),
+                       "청구항1(영문)": info.get("청구항1", ""), "한국 대응": ", ".join(kr), "판단": verdict})
         s1k = [s for s in S1 if s["성분"] == k]
         s2k = [s for s in S2 if s["성분"] == k]
         line = {"성분": k, "① 그린리스트(존속)": len(s1k),
@@ -452,7 +539,7 @@ def main():
                 "② 미등재 핵심": len(s2k), "② 그중 심사 중": sum(s["상태"].startswith("심사") for s in s2k),
                 "② 그중 KIPRIS에서 새로 찾음": n_new, "확인 필요(같은 회사·계열)": sum(1 for s in SCHK if s["성분"] == k),
                 "참고(초록 등에만)": sum(1 for s in SREF if s["성분"] == k),
-                "③ 미국 특허(안 끝난 것)": sum(1 for s in S3 if s["성분"] == k), "③ 한국 대응 못 찾음": n3,
+                "③ 미국 특허(안 끝난 것)": sum(1 for s in S3 if s["성분"] == k), "③ 국내 미등록": n3,
                 "KIPRIS 호출 수": CALLS[ing]}
         SUMM.append(line)
         print("  ", line)
@@ -481,7 +568,7 @@ def main():
     s3 = pd.DataFrame(S3)
     if len(s3):
         print("\n③:")
-        print(s3[["성분", "미국 특허", "미국 만료", "물질(DS)", "한국 대응(패밀리)"]].to_string(index=False, max_colwidth=50))
+        print(s3[["성분", "미국 특허", "미국 만료", "제목", "한국 대응", "판단"]].to_string(index=False, max_colwidth=45))
     return 0
 
 
