@@ -1189,3 +1189,27 @@ jobs:
           PY
           if [ "${{ inputs.words }}" = "patch" ]; then git apply .github/patches/refreshfail.patch && echo "패치 적용됨 (로봇 복사본에만)"; fi
           python .github/scripts/check_refresh.py
+
+      - name: KIPRIS 대조 준비 — 시범 성분 10개 검색어·그린리스트·Orange Book·특허권자 (공개 자료, detail=save 면 data 가지 kipris_prep/ 에 저장)
+        if: inputs.what == 'kiprisprep'
+        env:
+          GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+        run: |
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests
+          python - <<'PY'
+          import base64, json, os, sys
+          sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
+          import gsheet
+          os.makedirs(".streamlit", exist_ok=True)
+          open(".streamlit/secrets.toml", "w").write('gcp_service_account_b64 = "%s"\n' % base64.b64encode(json.dumps(gsheet._info()).encode()).decode())
+          import bootstrap
+          print("자료 만들기:", bootstrap._do_build(only={"approval", "patent"}, force=True))
+          PY
+          OUT=out/kipris_prep python .github/scripts/build_kipris_prep.py
+          if [ "${{ inputs.detail }}" = "save" ]; then
+            git config user.name "kipris-prep-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git fetch -q --depth=1 origin data && git worktree add -q databr_k FETCH_HEAD
+            cd databr_k && git checkout -q -B data && mkdir -p kipris_prep && cp ../out/kipris_prep/* kipris_prep/ && git add kipris_prep
+            git diff --cached --quiet || { git commit -qm "KIPRIS 대조 준비 (시범 10개 성분)" && git push -q origin data && echo "data 가지 kipris_prep/ 에 저장함"; }
+          fi
