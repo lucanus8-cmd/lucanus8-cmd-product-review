@@ -317,7 +317,7 @@ def main():
         if len(a):
             a = a.assign(_d=pd.to_datetime(a["허가일자"], errors="coerce")).sort_values("_d")
             x = a.iloc[0]
-            ev.append((x["_d"], f"국내 {str(x['품목명'])[:10]} 허가"))
+            ev.append((x["_d"], f"국내 {re.split(r'[0-9(]', str(x['품목명']))[0][:8]} 허가"))
     except Exception as e:  # noqa: BLE001
         print("국내 허가일 못 읽음:", e)
     try:
@@ -363,11 +363,14 @@ def main():
         best = max(pick["요약"], key=lambda v: (("mg" in v), len(v)))
         if cat == "물질" and chem and "mg" not in best:
             best = f"{chem} (화합물)"
+        if cat == "물질" and "mg" not in best and not chem:
+            best = "물질 (화합물)"
         kind = sub_kind(pick.iloc[-1]["유형"]) if cat == "기타" else ""
         if kind and kind not in best:
             best += f" [{kind}]"
-        who = K.owner_base(str(sub.iloc[0]["출원인"]).split("|")[0])[:8]
-        return (best[:26] + ("…" if len(best) > 26 else "")) + f"  ({who})" + ("  ★그린리스트" if (sub["그린리스트"] == "예").any() else "")
+        who = K.owner_base(str(sub.iloc[0]["출원인"]).split("|")[0])[:6]
+        best = best[:15] + ("…" if len(best) > 15 else "")
+        return f"{best} ({who})" + (" ★그린" if (sub["그린리스트"] == "예").any() else "")
 
     def end_of(r):
         kids = df[df["원출원"] == re.sub(r"\D", "", r["출원번호"])]
@@ -384,9 +387,12 @@ def main():
         yt, yl, ywt = [], [], []
         y = 0
         # 제품 사건
-        for i, (d, lab) in enumerate(sorted([e for e in ev if pd.notna(e[0])])):
+        evs = sorted([e for e in ev if pd.notna(e[0])])
+        for i, (d, lab) in enumerate(evs):
             ax.plot(d, y, "D", color=INK, ms=9)
-            ax.annotate(f"{lab}\n{d:%Y.%m.%d}", (d, y), textcoords="offset points", xytext=(10, -8), ha="left", fontsize=11, color=INK)
+            left = len(evs) > 1 and i % 2 == 0          # 가까운 사건끼리 안 겹치게 왼쪽/오른쪽 번갈아
+            ax.annotate(f"{lab}\n{d:%Y.%m.%d}", (d, y), textcoords="offset points", xytext=(-10 if left else 10, 0),
+                        ha="right" if left else "left", va="center", fontsize=11, color=INK)
         yt.append(y); yl.append("제품 허가"); ywt.append("bold")
         y -= 1.2
         for j, k in enumerate(keys):
