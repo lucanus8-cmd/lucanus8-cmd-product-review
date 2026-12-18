@@ -1,5 +1,6 @@
 ﻿성분,종류,값
 upadacitinib,국제일반명,upadacitinib
+upadacitinib,한글 성분명,우파다시티닙
 upadacitinib,염·영문 표기(식약처),Upadacitinib Hemihydrate
 upadacitinib,염·영문 표기(PubChem),Upadacitinib anhydrous
 upadacitinib,염·영문 표기(PubChem),upadacitinibum
@@ -21,6 +22,7 @@ upadacitinib,개발코드,F797290
 upadacitinib,CAS,1310726-60-3
 upadacitinib,화학명(IUPAC),"(3S,4R)-3-ethyl-4-(1,5,7,10-tetrazatricyclo[7.3.0.02,6]dodeca-2(6),3,7,9,11-pentaen-12-yl)-N-(2,2,2-trifluoroethyl)pyrrolidine-1-carboxamide"
 tegoprazan,국제일반명,tegoprazan
+tegoprazan,한글 성분명,테고프라잔
 tegoprazan,염·영문 표기(식약처),Tegoprazan
 tegoprazan,염·영문 표기(PubChem),tegoprazanum
 tegoprazan,염·영문 표기(PubChem),Tegoprazan (INN)
@@ -43,6 +45,7 @@ tegoprazan,개발코드,F578353
 tegoprazan,CAS,942195-55-3
 tegoprazan,화학명(IUPAC),"7-[[(4S)-5,7-difluoro-3,4-dihydro-2H-chromen-4-yl]oxy]-N,N,2-trimethyl-3H-benzimidazole-5-carboxamide"
 empagliflozin,국제일반명,empagliflozin
+empagliflozin,한글 성분명,엠파글리플로진
 empagliflozin,염·영문 표기(식약처),Empagliflozin
 empagliflozin,염·영문 표기(PubChem),Empagliflozina
 empagliflozin,염·영문 표기(PubChem),Empagliflozine
@@ -74,6 +77,7 @@ empagliflozin,개발코드,DS-9824
 empagliflozin,CAS,864070-44-0
 empagliflozin,화학명(IUPAC),"(2S,3R,4R,5S,6R)-2-[4-chloro-3-[[4-[(3S)-oxolan-3-yl]oxyphenyl]methyl]phenyl]-6-(hydroxymethyl)oxane-3,4,5-triol"
 edoxaban,국제일반명,edoxaban
+edoxaban,한글 성분명,에독사반
 edoxaban,염·영문 표기(식약처),Edoxaban tosylate monohydrate
 edoxaban,염·영문 표기(PubChem),edoxabanum
 edoxaban,염·영문 표기(PubChem),edoxaban tosilate hydrochloride
@@ -98,6 +102,7 @@ edoxaban,CAS,480449-70-5
 edoxaban,CAS,912273-65-5
 edoxaban,화학명(IUPAC),"N'-(5-chloro-2-pyridinyl)-N-[(1S,2R,4S)-4-(dimethylcarbamoyl)-2-[(5-methyl-6,7-dihydro-4H-[1,3]thiazolo[5,4-c]pyridine-2-carbonyl)amino]cyclohexyl]oxamide"
 apixaban,국제일반명,apixaban
+apixaban,한글 성분명,아픽사반
 apixaban,염·영문 표기(식약처),Apixaban
 apixaban,염·영문 표기(PubChem),apixabanum
 apixaban,염·영문 표기(PubChem),Apixaban (JAN/USAN/INN)
@@ -124,6 +129,7 @@ apixaban,개발코드,PB10976
 apixaban,CAS,503612-47-3
 apixaban,화학명(IUPAC),"1-(4-methoxyphenyl)-7-oxo-6-[4-(2-oxopiperidin-1-yl)phenyl]-4,5-dihydropyrazolo[5,4-c]pyridine-3-carboxamide"
 mirabegron,국제일반명,mirabegron
+mirabegron,한글 성분명,미라베그론
 mirabegron,염·영문 표기(식약처),Mirabegron
 mirabegron,염·영문 표기(PubChem),mirabegronum
 mirabegron,염·영문 표기(PubChem),Mirabegron (YM178)
@@ -146,6 +152,7 @@ mirabegron,개발코드,NS00099356
 mirabegron,CAS,223673-61-8
 mirabegron,화학명(IUPAC),"2-(2-amino-1,3-thiazol-4-yl)-N-[4-[2-[[(2R)-2-hydroxy-2-phenylethyl]amino]ethyl]phenyl]acetamide"
 dapagliflozin,국제일반명,dapagliflozin
+dapagliflozin,한글 성분명,다파글리플로진
 dapagliflozin,염·영문 표기(식약처),Dapagliflozin Propanediol Hydrate
 dapagliflozin,염·영문 표기(PubChem),dapagliflozine
 dapagliflozin,염·영문 표기(PubChem),Dapagliflozina
@@ -176,6 +183,7 @@ dapagliflozin,개발코드,MD20795
 dapagliflozin,CAS,461432-26-8
 dapagliflozin,화학명(IUPAC),"(2S,3R,4R,5S,6R)-2-[4-chloro-3-[(4-ethoxyphenyl)methyl]phenyl]-6-(hydroxymethyl)oxane-3,4,5-triol"
 tofacitinib,국제일반명,tofacitinib
+tofacitinib,한글 성분명,토파시티닙
 tofacitinib,염·영문 표기(식약처),Tofacitinib citrate
 tofacitinib,염·영문 표기(PubChem),tofacitinibum
 tofacitinib,염·영문 표기(PubChem),JAK inhibitors: tofacitinib
@@ -210,6 +218,7 @@ tofacitinib,CAS,477600-75-2
 tofacitinib,CAS,1259404-17-5
 tofacitinib,화학명(IUPAC),"3-[(3R,4R)-4-methyl-3-[methyl(7H-pyrrolo[2,3-d]pyrimidin-4-yl)amino]piperidin-1-yl]-3-oxopropanenitrile"
 vibegron,국제일반명,vibegron
+vibegron,한글 성분명,비베그론
 vibegron,염·영문 표기(식약처),Vibegron
 vibegron,염·영문 표기(PubChem),vibegronum
 vibegron,염·영문 표기(PubChem),Vibegron (JAN/USAN/INN)
@@ -229,6 +238,7 @@ vibegron,개발코드,T35052
 vibegron,CAS,1190389-15-1
 vibegron,화학명(IUPAC),"(6S)-N-[4-[[(2S,5R)-5-[(R)-hydroxy(phenyl)methyl]pyrrolidin-2-yl]methyl]phenyl]-4-oxo-7,8-dihydro-6H-pyrrolo[1,2-a]pyrimidine-6-carboxamide"
 linagliptin,국제일반명,linagliptin
+linagliptin,한글 성분명,리나글립틴
 linagliptin,염·영문 표기(식약처),Linagliptin
 linagliptin,염·영문 표기(PubChem),linagliptine
 linagliptin,염·영문 표기(PubChem),Linagliptina
