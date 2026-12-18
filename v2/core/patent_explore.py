@@ -103,16 +103,73 @@ def _kipris_url(no):
     return f"https://doi.org/10.8080/{re.sub(r'[^0-9]', '', str(no))}#{no}"
 
 
-def _request_ui(ing, kor, left, label):
-    """만들기·다시 만들기 버튼 (한 사람이 같은 성분을 연달아 누르지 않게 10분 막음)."""
-    reqs = st.session_state.setdefault("pe_reqs", {})
-    t0 = reqs.get(ing)
-    if t0 and time.time() - t0 < 600:
-        st.success(f"요청함 ({time.strftime('%H:%M', time.localtime(t0))}) — 로봇이 만드는 중입니다. 3~5분 뒤 '결과 새로 보기'를 누르세요. "
-                   "그동안 다른 화면은 그대로 쓸 수 있습니다.")
-        if st.button("결과 새로 보기", key=f"pe_reload_{ing}"):
-            _index_c.clear(); _usage_c.clear()
-            st.rerun()
+def _gh_get(path):
+    h = {"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "product-review-site"}
+    if _token():
+        h["Authorization"] = f"Bearer {_token()}"
+    with urllib.request.urlopen(urllib.request.Request(f"https://api.github.com/repos/{REPO}/{path}", headers=h), timeout=10) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+@st.cache_data(ttl=15, show_spinner=False)
+def _runs_c():
+    """최근 로봇 실행 중 특허 타임라인 것: [{ing, status, conclusion, t}] (실행 이름 'check-nedrug kiptimeline <성분>')."""
+    js = _gh_get("actions/workflows/check-nedrug.yml/runs?per_page=30&event=workflow_dispatch")
+    out = []
+    for r in js.get("workflow_runs", []):
+        m = re.match(r"check-nedrug kiptimeline (.+)$", str(r.get("display_title", "")).strip())
+        if m:
+            out.append({"ing": m.group(1).strip().lower(), "status": r.get("status"), "conclusion": r.get("conclusion"),
+                        "t": pd.Timestamp(r.get("created_at")).tz_convert("Asia/Seoul").tz_localize(None)})
+    return out
+
+
+def _runs():
+    try:
+        return _runs_c()
+    except Exception:  # noqa: BLE001
+        return []
+
+
+def _status(kor_of):
+    """만드는 중·실패한 요청을 GitHub 에서 직접 읽어 보여준다(다른 화면에 다녀와도, 다른 사람이 요청해도 보임).
+    만드는 중이 있으면 20초마다 저절로 다시 보고, 끝나면 목록을 새로 받는다."""
+    kor_of = {**st.session_state.get("pe_names", {}), **kor_of}
+    runs = _runs()
+    now = pd.Timestamp.now(tz="Asia/Seoul").tz_localize(None)
+    active = [r for r in runs if r["status"] in ("queued", "in_progress", "waiting", "requested", "pending")]
+    seen = set()
+    fails = []
+    just = st.session_state.get("pe_just")
+    for r in runs:                                  # 최신부터: 성분마다 가장 최근 실행만
+        if r["ing"] in seen:
+            continue
+        seen.add(r["ing"])
+        if r["status"] == "completed" and r["conclusion"] not in ("success", None) and now - r["t"] < pd.Timedelta(hours=6) \
+                and not (just and just[0] == r["ing"] and time.time() - just[1] < 90):
+            fails.append(r)
+    if just and time.time() - just[1] < 90 and not any(r["ing"] == just[0] for r in active):
+        st.info(f"⏳ **{kor_of.get(just[0], just[0])}** 요청을 보냈습니다 — 로봇이 곧 시작합니다.")
+    for r in active:
+        mins = max(0, int((now - r["t"]).total_seconds() // 60))
+        st.info(f"⏳ **{kor_of.get(r['ing'], r['ing'])}** 만드는 중 — {mins}분째 (보통 3~5분, 특허가 많으면 10분 넘게). "
+                "다른 화면에 다녀와도 괜찮습니다. 끝나면 목록에 저절로 생깁니다.")
+    for r in fails:
+        st.warning(f"**{kor_of.get(r['ing'], r['ing'])}** 만들기가 실패했습니다 ({r['t']:%m-%d %H:%M}). 다시 만들기를 눌러 주세요. "
+                   "같은 일이 반복되면 알려 주세요.")
+    prev = set(st.session_state.get("pe_active", []))
+    cur = {r["ing"] for r in active}
+    st.session_state["pe_active"] = sorted(cur)
+    if prev - cur:                                   # 방금 끝난 것이 있으면 목록·사용량을 새로 받고 화면 전체를 다시
+        _index_c.clear(); _usage_c.clear()
+        st.rerun(scope="app")
+    return cur
+
+
+def _request_ui(ing, left, label, busy, kor=None):
+    """만들기·다시 만들기 버튼. 그 성분이 이미 만드는 중이면 버튼 대신 안내만."""
+    if ing in busy or (st.session_state.get("pe_just", ("", 0))[0] == ing and time.time() - st.session_state["pe_just"][1] < 90):
+        st.caption("이 성분은 지금 만드는 중입니다.")
         return
     if not _token():
         st.caption("만들기 버튼을 쓰려면 Streamlit 비밀값에 GH_DISPATCH_TOKEN 이 있어야 합니다.")
@@ -126,10 +183,62 @@ def _request_ui(ing, kor, left, label):
                  help="로봇이 KIPRIS·구글 특허·식약처·FDA에서 찾아 정리합니다. 처음은 KIPRIS 약 50~100건, 다시 만들 때는 저장본을 써서 0~15건."):
         ok, why = _request(ing)
         if ok:
-            reqs[ing] = time.time()
+            st.session_state["pe_just"] = (ing, time.time())
+            if kor:
+                st.session_state.setdefault("pe_names", {})[ing] = kor
+            _runs_c.clear()
             st.rerun()
+        elif "401" in why:
+            st.error("요청을 보내지 못했습니다 — 토큰 값이 맞지 않습니다 (GitHub 401). Streamlit 비밀값 GH_DISPATCH_TOKEN 을 확인해 주세요.")
+        elif "403" in why or "404" in why:
+            st.error(f"요청을 보내지 못했습니다 — 토큰에 로봇 실행 권한이 없습니다 ({why}). 토큰의 Actions 권한을 Read and write 로 해 주세요.")
         else:
             st.error(f"요청을 보내지 못했습니다 ({why}). 잠시 뒤 다시 눌러 주세요.")
+
+
+@st.cache_data(ttl=3600, show_spinner=False, max_entries=64)
+def _resolve(qs):
+    """입력한 이름(한글·영문) → 식약처 허가 자료의 단일제 성분 후보 [(영문 키, 한글명)]. 자료가 없으면 []."""
+    from core import data
+    from core.names import ing_core, ing_key
+    import scout_sources as ss
+    if not data.has("approval"):
+        return []
+    k = re.sub(r"\s", "", qs).lower()
+    df = data.q(f'SELECT DISTINCT CAST("주성분" AS VARCHAR) AS ko, CAST("주성분(영문)" AS VARCHAR) AS en FROM {data.table("approval")} '
+                f'WHERE contains({data.ns("주성분")}, ?) OR contains({data.ns("주성분(영문)")}, ?) LIMIT 400', [k, k])
+    if df.empty:
+        return []
+    df = df.fillna("")
+    df = df[ss.is_single_series(df["ko"], df["en"])]
+    out = {}
+    for ko, en in df.itertuples(index=False):
+        key = str(ing_key(en) or "").strip().lower()
+        if re.fullmatch(r"[a-z][a-z0-9 \-]{2,39}", key):
+            out.setdefault(key, ing_core(ko) or key)
+    return sorted(out.items(), key=lambda kv: (not kv[0].startswith(k), kv[0]))[:10]
+
+
+def _new_ui(q, kor_of, left, busy):
+    """목록에 없는 이름을 입력했을 때: 식약처 허가 자료에서 성분을 찾아 고르고 만들기."""
+    q = q.strip()
+    st.markdown(f"**‘{q}’** 은(는) 아직 결과가 없습니다.")
+    try:
+        cands = _resolve(q)
+    except Exception:  # noqa: BLE001
+        cands = []
+    cands = [(k, v) for k, v in cands if k not in kor_of]
+    if not cands:
+        name = q.lower()
+        if re.fullmatch(r"[a-z][a-z0-9 \-]{2,39}", name):
+            st.caption("식약처 허가 자료에서 같은 성분을 찾지 못했습니다(국내 미허가일 수 있음). 영문 이름이 맞으면 그대로 만들 수 있습니다.")
+            _request_ui(name, left, f"🔍 '{name}' 만들기", busy)
+        else:
+            st.caption("식약처 허가 자료에서 찾지 못했습니다. 다른 표기(한글 성분명 또는 영문 국제일반명)로 다시 찾아 주세요.")
+        return
+    pick = st.radio("어느 성분인가요?", [k for k, _ in cands], key="pe_cand", horizontal=True,
+                    format_func=lambda k: f"{dict(cands)[k]} ({k})")
+    _request_ui(pick, left, f"🔍 {dict(cands)[pick]} 만들기", busy, kor=dict(cands)[pick])
 
 
 def render():
@@ -137,32 +246,45 @@ def render():
     use = _usage()
     used = use.get(time.strftime("%Y-%m")) if use else None
     left = None if used is None else max(0, LIMIT - int(used))
-    st.caption("성분을 고르면 로봇이 KIPRIS·구글 특허·식약처·FDA에서 찾아 정리한 결과를 보여줍니다. 결과가 없으면 만들기를 요청하세요 (3~5분).")
+    st.caption("성분을 고르거나 이름을 입력하세요. 로봇이 KIPRIS·구글 특허·식약처·FDA에서 찾아 정리한 결과를 보여줍니다. "
+               "결과가 없는 성분은 만들기를 요청할 수 있습니다 (3~5분, 그동안 다른 화면을 써도 됩니다).")
     if idx is None:
         st.info("결과 목록을 불러오지 못했습니다. 잠시 뒤 다시 열어 주세요.")
         return
-    c1, c2, c3 = st.columns([3, 2, 2])
-    opts = list(idx["성분"]) + ["__new__"]
     kor_of = dict(zip(idx["성분"], idx["한글명"]))
-    ing = c1.selectbox("성분", opts, key="pe_ing",
-                       format_func=lambda x: "➕ 다른 성분 만들기" if x == "__new__" else f"{kor_of.get(x, x)} ({x})")
+    busy_box = st.container()
+    c1, c2, c3 = st.columns([3, 2, 2])
+    opts = list(idx["성분"])
+    last = st.session_state.get("pe_last")
+    sel = c1.selectbox("성분 검색", opts, index=opts.index(last) if last in opts else (0 if opts else None), key="pe_ing",
+                       accept_new_options=True, placeholder="한글·영문 성분명 입력 (목록에 없으면 입력 후 Enter)",
+                       format_func=lambda x: f"{kor_of[x]} ({x})" if x in kor_of else str(x),
+                       help="목록 = 이미 만들어 둔 성분. 목록에 없는 이름을 입력하면 식약처 허가 자료에서 성분을 찾아 만들기를 요청할 수 있습니다.")
     c2.caption("이번 달 KIPRIS 남은 건수", help="무료 한도 월 1,000건 · 로봇이 쓴 만큼 기록합니다 (대략)")
     c2.markdown(f"약 {left:,} / {LIMIT:,}건" if left is not None else "—")
-
-    if ing == "__new__":
-        new = st.text_input("성분 영문 이름 (국제일반명, 예: tofacitinib)", key="pe_new", max_chars=40).strip().lower()
-        if new and not re.fullmatch(r"[a-z][a-z0-9 \-]{2,39}", new):
-            st.warning("영문 소문자·숫자·띄어쓰기·하이픈만 쓸 수 있습니다.")
-        elif new and new in kor_of:
-            st.info("이미 결과가 있는 성분입니다. 위 목록에서 고르세요.")
-        elif new:
-            _request_ui(new, new, left, "🔍 타임라인·미등재 특허 만들기")
+    with busy_box:
+        runs0 = _runs()
+        has_active = any(r["status"] in ("queued", "in_progress", "waiting", "requested", "pending") for r in runs0) or \
+            (st.session_state.get("pe_just") and time.time() - st.session_state["pe_just"][1] < 90)
+        busy = (st.fragment(run_every="20s")(_status) if has_active else _status)(kor_of) or set()
+    if sel is None:
         return
+    # 입력한 이름이 목록의 한글명·영문명과 같으면 그 성분으로
+    s0 = str(sel).strip()
+    if s0 not in kor_of:
+        hit = [k for k, v in kor_of.items() if s0.lower() == k or re.sub(r"\s", "", s0) == re.sub(r"\s", "", v)]
+        if hit:
+            s0 = hit[0]
+    if s0 not in kor_of:
+        _new_ui(s0, kor_of, left, busy)
+        return
+    ing = s0
+    st.session_state["pe_last"] = ing
 
     made = idx.loc[idx["성분"] == ing, "만든 날"].iloc[0]
     with c3:
         st.caption(f"결과 만든 날: {made} (1차본)")
-        _request_ui(ing, kor_of.get(ing, ing), left, "다시 만들기")
+        _request_ui(ing, left, "다시 만들기", busy)
     try:
         raw, X = _book(ing, made)
         tl, g1, g3 = X["타임라인"].copy(), X["그린리스트 등재"], X["국내 미등록(미국)"]

@@ -132,8 +132,22 @@ def pubchem(name):
 
 
 def orange_book():
-    """FDA Orange Book (products.txt · patent.txt, '~' 구분)."""
-    raw = get("https://www.fda.gov/media/76860/download", timeout=300)
+    """FDA Orange Book (products.txt · patent.txt, '~' 구분). FDA가 가끔 막아서(429) 기다렸다 세 번까지. 받은 파일은 OB_ZIP 에 둔다."""
+    raw, last = None, None
+    for wait in (0, 90, 240):
+        time.sleep(wait)
+        try:
+            raw = get("https://www.fda.gov/media/76860/download", timeout=300)
+            break
+        except Exception as e:  # noqa: BLE001
+            last = e
+            print("Orange Book 받기 실패, 기다렸다 다시:", type(e).__name__, str(e)[:80])
+    if raw is None:
+        raise last
+    try:
+        open(os.environ.get("OB_ZIP", "out/orangebook.zip"), "wb").write(raw)
+    except Exception:  # noqa: BLE001
+        pass
     z = zipfile.ZipFile(io.BytesIO(raw))
     names = {n.lower(): n for n in z.namelist()}
 
@@ -236,6 +250,7 @@ def main():
     except Exception as e:  # noqa: BLE001
         ob_prod = ob_pat = None
         print("Orange Book 못 받음:", type(e).__name__, str(e)[:150])
+        open(os.path.join(OUT, "ob_failed.txt"), "w").write(type(e).__name__)
 
     terms, green, obrows, owners, rel, summ = [], [], [], [], [], []
     for inn, (cls, ind) in ING.items():

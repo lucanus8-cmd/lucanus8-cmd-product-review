@@ -171,8 +171,23 @@ def summarize(title, c1, typ):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    rd = lambda f: pd.read_csv(os.path.join(PREP, f), dtype=str).fillna("")
+    COLS = {"terms.csv": ["성분", "종류", "값"],
+            "greenlist.csv": ["성분", "구분", "특허번호", "특허권자", "명칭으로 본 관련성", "만료일", "상태", "유형코드", "발명의 명칭", "품목 수"],
+            "orangebook.csv": ["성분", "미국 특허", "만료", "물질(DS)", "제품(DP)", "용도코드", "제품명", "성분(원문)", "회사", "소아 독점 연장"],
+            "relevance.csv": ["성분", "종류", "단어"]}
+
+    def rd(f):
+        try:
+            d_ = pd.read_csv(os.path.join(PREP, f), dtype=str).fillna("")
+        except (pd.errors.EmptyDataError, FileNotFoundError):
+            d_ = pd.DataFrame()
+        for c in COLS[f]:
+            if c not in d_.columns:
+                d_[c] = ""
+        return d_
     terms, green, ob, rel = rd("terms.csv"), rd("greenlist.csv"), rd("orangebook.csv"), rd("relevance.csv")
+    if os.path.exists(os.path.join(PREP, "ob_failed.txt")):
+        STOPPED["why"] = "미국 Orange Book을 받지 못해 '국내 미등록(미국)'과 미국 허가일이 빠짐 — 다시 만들기로 채울 수 있음"
     t = terms[terms["성분"] == ING]
     kv = list(t.loc[t["종류"] == "한글 성분명", "값"])
     kor = K.KOR.get(ING) or (kv[0] if kv else ING)
@@ -426,7 +441,8 @@ def main():
         import io
         import zipfile
         import build_kipris_prep
-        raw = build_kipris_prep.get("https://www.fda.gov/media/76860/download", timeout=300)
+        obz = os.environ.get("OB_ZIP", "out/orangebook.zip")
+        raw = open(obz, "rb").read() if os.path.exists(obz) else build_kipris_prep.get("https://www.fda.gov/media/76860/download", timeout=300)
         z = zipfile.ZipFile(io.BytesIO(raw))
         n = next(v for v in z.namelist() if v.lower().endswith("products.txt"))
         pr = pd.read_csv(io.BytesIO(z.read(n)), sep="~", dtype=str, encoding="latin-1").fillna("")

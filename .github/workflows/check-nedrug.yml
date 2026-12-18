@@ -1,6 +1,7 @@
 # 식약처 의약품안전나라의 공개 화면을 읽어 적는다. 손으로만 돌린다.
 # 제품 검토 사이트와는 상관없다.
 name: check-nedrug
+run-name: "check-nedrug ${{ inputs.what }} ${{ inputs.words }}"
 
 on:
   workflow_dispatch:
