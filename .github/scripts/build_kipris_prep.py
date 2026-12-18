@@ -56,11 +56,29 @@ ING = {
                  ["overactive bladder", "urinary incontinence", "과민성 방광", "요실금", "빈뇨"]),
     "linagliptin": (["DPP-4", "DPP-IV", "dipeptidyl peptidase", "디펩티딜 펩티다제"],
                     ["type 2 diabetes", "제2형 당뇨"]),
+    "rivaroxaban": (["factor Xa", "FXa", "Xa 인자", "anticoagulant", "항응고"],
+                    ["atrial fibrillation", "stroke", "venous thromboembolism", "coronary artery disease", "peripheral artery disease",
+                     "심방세동", "뇌졸중", "정맥혈전색전증", "관상동맥", "말초동맥"]),
+    "ticagrelor": (["P2Y12", "ADP 수용체", "항혈소판", "antiplatelet", "platelet aggregation", "혈소판 응집"],
+                   ["acute coronary syndrome", "myocardial infarction", "stroke", "급성 관상동맥 증후군", "심근경색", "뇌졸중"]),
+    "baricitinib": (["JAK", "JAK1", "JAK2", "Janus kinase", "야누스 키나제"],
+                    ["rheumatoid arthritis", "atopic dermatitis", "alopecia areata", "류마티스", "아토피", "원형 탈모", "원형탈모"]),
+    "vonoprazan": (["potassium-competitive acid blocker", "P-CAB", "칼륨경쟁적", "위산 분비", "acid pump"],
+                   ["gastroesophageal reflux", "erosive esophagitis", "gastric ulcer", "Helicobacter",
+                    "위식도역류", "미란성 식도염", "위궤양", "헬리코박터"]),
+    "fexuprazan": (["potassium-competitive acid blocker", "P-CAB", "칼륨경쟁적", "위산 분비", "acid pump"],
+                   ["gastroesophageal reflux", "erosive esophagitis", "gastritis", "gastric ulcer",
+                    "위식도역류", "미란성 식도염", "위염", "위궤양"]),
 }
+_ONLY = [x.strip() for x in (os.environ.get("INGS") or "").split(",") if x.strip()]
+if _ONLY:
+    ING = {k: v for k, v in ING.items() if k in _ONLY}
 # 한글 성분명(염 뗀 이름) — 식약처 자료의 한글명은 '다파글리플로진프로판디올수화물'처럼 염이 붙어 있어 따로 둔다
 KOR = {"upadacitinib": "우파다시티닙", "tegoprazan": "테고프라잔", "empagliflozin": "엠파글리플로진",
        "edoxaban": "에독사반", "apixaban": "아픽사반", "mirabegron": "미라베그론", "dapagliflozin": "다파글리플로진",
-       "tofacitinib": "토파시티닙", "vibegron": "비베그론", "linagliptin": "리나글립틴"}
+       "tofacitinib": "토파시티닙", "vibegron": "비베그론", "linagliptin": "리나글립틴",
+       "rivaroxaban": "리바록사반", "ticagrelor": "티카그렐러", "baricitinib": "바리시티닙",
+       "vonoprazan": "보노프라잔", "fexuprazan": "펙수프라잔"}
 DEV = re.compile(r"^[A-Z]{1,6}[- ]?\d{2,8}[A-Z]?$")
 DEV_NOISE = re.compile(r"^(DTXSID|DTXCID|MFCD|CHEMBL|SCHEMBL|GTPL|DB\d|AKOS|AS-|HY-|CS-|BCP|EX-A|ZINC|NSC|UNII|SB\d|BDBM|CCG-|J\d|Q\d|D\d{4})", re.I)
 SALT_NOISE = re.compile(r"\[|component|CRS|standard|13C|\bD\d\b|impurity|metabolite", re.I)
