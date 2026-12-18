@@ -24,6 +24,20 @@ with sync_playwright() as p:
             m = re.search(r"(DBII_\d+)", h + o)
             if m and t:
                 found.setdefault(m.group(1), t.split("\n")[0][:60])
+    if not found:
+        pg.goto("https://plus.kipris.or.kr/portal/data/service/List.do?subTab=SC001&entYn=N&menuNo=200100", wait_until="networkidle", timeout=120000)
+        time.sleep(2)
+        els = pg.evaluate("() => [...document.querySelectorAll('a,button,li,div[onclick],tr[onclick]')].map(a => [a.tagName, (a.innerText||'').trim().slice(0,50), a.getAttribute('href')||'', a.getAttribute('onclick')||''])")
+        for e in els:
+            if ("특허" in e[1] or "심판" in e[1] or "법적" in e[1]) and (e[2] or e[3]):
+                print("  요소:", e)
+        html = pg.content()
+        for m in re.finditer(r".{0,120}(법적 상태|심판사항|행정처리 이력|존속기간).{0,200}", html):
+            print("  HTML:", re.sub(r"\s+", " ", m.group(0))[:320])
+        for m in re.finditer(r"(DBII_\d+)", html):
+            found.setdefault(m.group(1), "")
+        ids = re.findall(r"[A-Z]{2,5}_\d{9,}", html)
+        print("  ID 모양:", sorted(set(ids))[:40])
     print("서비스 목록:", len(found))
     for k, v in found.items():
         print("  ", k, v)
