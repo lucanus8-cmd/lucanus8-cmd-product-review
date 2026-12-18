@@ -1277,7 +1277,7 @@ jobs:
           MAX_CALLS: "100"
         run: |
           sudo apt-get install -y -qq fonts-noto-cjk >/dev/null 2>&1 || echo "글꼴 설치 실패"
-          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests openpyxl matplotlib
+          python -m pip install --quiet -r requirements.txt -r v2/requirements.txt requests openpyxl matplotlib python-pptx
           python - <<'PY'
           import base64, json, os, sys
           sys.path.insert(0, ".github/scripts"); sys.path.insert(0, ".")
@@ -1292,5 +1292,5 @@ jobs:
           git config user.name "kipris-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch -q --depth=1 origin data && git worktree add -q databr_kt FETCH_HEAD
-          cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline && cp ../out/kipris_timeline/* kipris_timeline/ && git add kipris_timeline
+          cd databr_kt && git checkout -q -B data && mkdir -p kipris_timeline && rm -f kipris_timeline/timeline_"$ING"* && cp ../out/kipris_timeline/* kipris_timeline/ && git add kipris_timeline
           git diff --cached --quiet || { git commit -qm "특허 타임라인 그림" && git push -q origin data && echo "data 가지 kipris_timeline/ 에 저장함"; }

@@ -225,13 +225,19 @@ def main():
         elif has_name(c_all):
             why = "성분명이 종속 청구항에"
         same = any(o and K.norm(o) in K.norm(r.get("applicantName", "")) for o in owners)
+        alive = r.get("registerStatus", "") in K.ALIVE
+        topical = any(w in K.norm(ttl) for w in nwords)
+        if why == "성분명이 종속 청구항에" and not same and not topical:
+            # 다른 회사·다른 주제 특허의 종속 청구항에만 성분명 → '확인 필요'(살아있는 것만)
+            why, chk = ("성분명이 종속 청구항에만(다른 회사·다른 주제)", True) if alive else ("", False)
+        else:
+            chk = False
         if why:
             r["증거"] = why
-            # 다른 물질의 특허인데 종속 청구항에만 성분명이 있으면 '확인 필요'
-            if why == "성분명이 종속 청구항에" and r.get("유형") in ("물질", "물질형태(염·결정)"):
+            if chk or (why == "성분명이 종속 청구항에" and r.get("유형") in ("물질", "물질형태(염·결정)")):
                 r["묶음"] = "확인 필요"
             apps[a] = r
-        elif same and any(w in K.norm(ttl) for w in nwords):
+        elif same and topical and alive:
             r["증거"], r["묶음"] = "같은 출원인 + 명칭에 계열·적응증 낱말", "확인 필요"
             apps[a] = r
         else:
@@ -330,109 +336,173 @@ def main():
         print("미국 허가일 못 읽음:", e)
     sub_exp = df.loc[(df["그린리스트"] == "예") & (df["계열 묶음"] == "물질"), "만료(그린리스트 또는 추정)"].max()
 
-    # 그림
+    # 그림 — PPT 슬라이드처럼 16:9, 큰 글씨. 묶음(물질/용도/기타/확인 필요)마다 한 장, 많으면 나눠서.
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.dates as mdates
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
     for fp in ["/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "/usr/share/fonts/truetype/nanum/NanumGothic.ttf"]:
         if os.path.exists(fp):
             font_manager.fontManager.addfont(fp)
             plt.rcParams["font.family"] = font_manager.FontProperties(fname=fp).get_name()
             break
     plt.rcParams["axes.unicode_minus"] = False
-    GREEN, YEL, GRAY, RED, BLUE = "#2e7d32", "#f0b400", "#a6a6a6", "#c62828", "#1a237e"
-    cats_used = [c for c in CATS if c in fc.values()]
-    H = 2.0 + 0.62 * len(df) + 0.5 * len(order) + 0.8 * len(cats_used)
-    fig, ax = plt.subplots(figsize=(15, max(5, H)))
-    yt, yl = [], []
+    GREEN, YEL, GRAY, RED, BLUE, INK = "#2e7d32", "#e0a800", "#b0b0b0", "#c62828", "#1a237e", "#222222"
     dmin = df["출원일"].min()
     xmin = min([dmin] + [e[0] for e in ev if pd.notna(e[0])]) - pd.DateOffset(years=1)
     emax = df["만료(그린리스트 또는 추정)"].max()
-    xmax = max(emax if pd.notna(emax) else TODAY, TODAY + pd.DateOffset(years=3)) + pd.DateOffset(years=1)
-    y = -1
-    for i, (d, lab) in enumerate(sorted([e for e in ev if pd.notna(e[0])])):
-        ax.plot(d, y, "o", color="#333", ms=7)
-        ax.annotate(f"{lab}\n({d:%Y.%m.%d})", (d, y), textcoords="offset points", xytext=(0, 9 if i % 2 == 0 else -26), ha="center", fontsize=8)
-    yt.append(y); yl.append("제품·허가")
-    y -= 0.9
-    for cat in cats_used:
-        keys = [k for k in order if fc[k] == cat]
-        n_app = int((df["계열 묶음"] == cat).sum())
-        y -= 0.55
-        ytop = y + 0.35
-        ax.text(xmin, y, f"  {CAT_TITLE[cat]}  ·  {len(keys)}계열 {n_app}건", fontsize=10.5, fontweight="bold", color=CAT_FG[cat], va="center")
-        for k in keys:
+    xmax = max(emax if pd.notna(emax) else TODAY, TODAY + pd.DateOffset(years=3)) + pd.DateOffset(years=3)
+    ROWS_PER_SLIDE = 9
+
+    def fam_title(sub, cat):
+        alive = sub[sub["상태"].isin(K.ALIVE)]
+        pick = alive if len(alive) else sub
+        best = max(pick["요약"], key=lambda v: (("mg" in v), len(v)))
+        if cat == "물질" and chem and "mg" not in best:
+            best = f"{chem} (화합물)"
+        kind = sub_kind(pick.iloc[-1]["유형"]) if cat == "기타" else ""
+        if kind and kind not in best:
+            best += f" [{kind}]"
+        who = K.owner_base(str(sub.iloc[0]["출원인"]).split("|")[0])[:8]
+        return (best[:26] + ("…" if len(best) > 26 else "")) + f"  ({who})" + ("  ★그린리스트" if (sub["그린리스트"] == "예").any() else "")
+
+    def end_of(r):
+        kids = df[df["원출원"] == re.sub(r"\D", "", r["출원번호"])]
+        return kids["출원일"].max() if len(kids) else min(r["출원일"] + pd.DateOffset(years=3), TODAY)
+
+    def draw(keys, cat, page, pages, path):
+        n = sum(int((df["계열"] == k).sum()) for k in keys)
+        fig = plt.figure(figsize=(13.33, 7.5))
+        ax = fig.add_axes([0.30, 0.15, 0.66, 0.66])
+        fig.text(0.03, 0.93, f"{kor} 국내 특허  |  {CAT_TITLE[cat]}" + (f"  ({page}/{pages})" if pages > 1 else ""),
+                 fontsize=24, fontweight="bold", color=CAT_FG[cat])
+        fig.text(0.03, 0.885, f"{len(keys)}계열 · {n}건   ·   같은 줄 묶음 = 원출원과 그 분할출원", fontsize=13, color="#555")
+        fig.add_artist(Line2D([0.03, 0.97], [0.87, 0.87], color=CAT_FG[cat], lw=2))
+        yt, yl, ywt = [], [], []
+        y = 0
+        # 제품 사건
+        for i, (d, lab) in enumerate(sorted([e for e in ev if pd.notna(e[0])])):
+            ax.plot(d, y, "D", color=INK, ms=9)
+            ax.annotate(f"{lab}\n{d:%Y.%m.%d}", (d, y), textcoords="offset points", xytext=(10, -8), ha="left", fontsize=11, color=INK)
+        yt.append(y); yl.append("제품 허가"); ywt.append("bold")
+        y -= 1.2
+        for j, k in enumerate(keys):
             sub = df[df["계열"] == k].sort_values("출원일")
-            top = y
-            for _, r in sub.iterrows():
-                y -= 0.62
+            top = y + 0.5
+            for i, (_, r) in enumerate(sub.iterrows()):
                 a, rg, ex, st = r["출원일"], r["등록일"], r["만료(그린리스트 또는 추정)"], r["상태"]
-                if pd.isna(a):
-                    continue
-                alpha = 0.55 if r["묶음"] == "확인 필요" else 1
-                if st == "등록":
-                    if pd.notna(rg):
-                        ax.barh(y, (rg - a).days, left=a, height=0.36, color=YEL, alpha=0.4 * alpha)
-                        ax.barh(y, ((ex if pd.notna(ex) else xmax) - rg).days, left=rg, height=0.36, color=GREEN, alpha=alpha)
-                        ax.plot(rg, y, "o", color=BLUE, ms=6)
-                        ax.annotate(f"등록 {rg:%Y-%m}", (rg, y), xytext=(0, -12), textcoords="offset points", fontsize=7, color=GREEN, ha="center")
-                    else:
-                        ax.barh(y, ((ex if pd.notna(ex) else xmax) - a).days, left=a, height=0.36, color=GREEN, alpha=alpha)
-                    if pd.notna(ex):
-                        ax.annotate(f"{ex:%Y-%m-%d} 만료", (ex, y), xytext=(4, -3), textcoords="offset points", fontsize=7, color=GREEN)
-                elif st == "공개":
-                    ax.barh(y, (TODAY - a).days, left=a, height=0.36, color=YEL, alpha=alpha)
-                    ax.annotate("", xy=(TODAY + pd.DateOffset(months=14), y), xytext=(TODAY, y),
-                                arrowprops=dict(arrowstyle="->", color=YEL, lw=1.6))
-                    ax.annotate("심사 중", (TODAY + pd.DateOffset(months=15), y), xytext=(0, -3), textcoords="offset points", fontsize=8, color="#8a6d00")
+                num = r["출원번호"]
+                if i == 0:
+                    yl.append(f"{fam_title(sub, cat)}\n{num}"); ywt.append("bold")
                 else:
-                    # 끝난 출원: 끝난 날짜는 2차본에서(행정처리 이력). 지금은 분할출원일 또는 출원+3년까지 회색.
-                    kids = df[df["원출원"] == re.sub(r"\D", "", r["출원번호"])]
-                    end = kids["출원일"].max() if len(kids) else min(a + pd.DateOffset(years=3), TODAY)
-                    ax.barh(y, (end - a).days, left=a, height=0.36, color=GRAY, alpha=alpha)
-                    ax.plot(end, y, "X", color=RED, ms=8)
-                    ax.annotate(f"{st or r['최종처분'] or '종료'} (날짜 확인 중)", (end, y), xytext=(6, -3), textcoords="offset points", fontsize=7, color=RED)
-                note = "분할 " if r["원출원"] else ""
-                ax.annotate(f"{note}{r['출원번호']} · 출원 {a:%Y-%m}", (a, y), xytext=(0, 7), textcoords="offset points", fontsize=7, color="#444")
-            mid = (top + y) / 2 - 0.3
-            alive = sub[sub["상태"].isin(K.ALIVE)]
-            pick = alive if len(alive) else sub
-            best = max(pick["요약"], key=lambda v: (("mg" in v), len(v)))
-            if cat == "물질" and chem and "mg" not in best:
-                best = f"{chem} (화합물)"
-            who = K.owner_base(str(sub.iloc[0]["출원인"]).split("|")[0])[:10]
-            kind = sub_kind(pick.iloc[-1]["유형"]) if cat == "기타" else ""
-            lab = f"{best}" + (f" [{kind}]" if kind and kind not in best else "") + f"\n{who} · {len(sub)}건" + \
-                  (" · 그린리스트" if (sub["그린리스트"] == "예").any() else "")
-            yt.append(mid); yl.append(lab)
-            y -= 0.45
-        ax.axhspan(y + 0.2, ytop, color=CAT_BG[cat], zorder=-2)
-        y -= 0.15
-    if pd.notna(sub_exp):
-        ax.axvline(sub_exp, ls="--", color="#555", lw=1)
-        ax.annotate(f"물질특허 만료 {sub_exp:%Y-%m-%d}", (sub_exp, 0), xytext=(4, -2), textcoords="offset points", fontsize=8, color=GREEN)
-    ax.axvline(TODAY, ls=":", color="#999", lw=0.8)
-    ax.set_yticks(yt)
-    ax.set_yticklabels(yl, fontsize=8)
-    ax.set_xlim(xmin, xmax)
-    ax.set_ylim(y, -0.3)
-    ax.xaxis.set_major_locator(mdates.YearLocator(2))
-    ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
-    ax.grid(axis="x", color="#e5e5e5")
-    ax.set_axisbelow(True)
-    for s_ in ("top", "right", "left"):
-        ax.spines[s_].set_visible(False)
-    ax.set_title(f"{kor} 국내 특허 타임라인 (전체 {len(df)}건 · {len(order)}계열)", fontsize=16, loc="left", color=BLUE, fontweight="bold")
-    fig.text(0.99, 0.005, "1차본 · 거절·취하 날짜는 2차본에서 채움 · 자료: KIPRIS·구글 특허·식약처·FDA", ha="right", fontsize=7, color="#777")
-    from matplotlib.lines import Line2D
-    from matplotlib.patches import Patch
-    ax.legend(handles=[Patch(color=GREEN, label="등록·유효"), Patch(color=YEL, label="심사 중·공개"), Patch(color=GRAY, label="끝난 출원"),
-                       Line2D([], [], marker="X", ls="", color=RED, label="거절·취하 등"), Line2D([], [], marker="o", ls="", color=BLUE, label="등록")],
-              loc="upper center", bbox_to_anchor=(0.5, -0.03), ncol=5, frameon=False, fontsize=9)
-    fig.tight_layout()
-    fig.savefig(os.path.join(OUT, f"timeline_{ING}.png"), dpi=150)
+                    yl.append(f"└ 분할 {num}"); ywt.append("normal")
+                yt.append(y)
+                if pd.notna(a):
+                    al = 0.55 if r["묶음"] == "확인 필요" else 1
+                    if st == "등록":
+                        rs = rg if pd.notna(rg) else a
+                        ee = ex if pd.notna(ex) else xmax
+                        ax.barh(y, (rs - a).days, left=a, height=0.5, color=YEL, alpha=0.35 * al)
+                        ax.barh(y, (ee - rs).days, left=rs, height=0.5, color=GREEN, alpha=al)
+                        ax.plot(rs, y, "o", color=BLUE, ms=9, zorder=3)
+                        txt = f"등록 {rs:%Y.%m} ~ {ex:%Y.%m.%d} 만료" if pd.notna(ex) else f"등록 {rs:%Y.%m}"
+                        if (ee - rs).days > 365 * 9:      # 막대가 길면 막대 안에 흰 글씨
+                            ax.text(rs + (ee - rs) / 2, y, txt, fontsize=12, color="white", va="center", ha="center", fontweight="bold")
+                        else:
+                            ax.annotate(txt, (ee, y), xytext=(8, 0), textcoords="offset points", fontsize=12, color=GREEN, va="center", fontweight="bold")
+                    elif st == "공개":
+                        ax.barh(y, (TODAY - a).days, left=a, height=0.5, color=YEL, alpha=al)
+                        ax.annotate("", xy=(TODAY + pd.DateOffset(months=18), y), xytext=(TODAY, y), arrowprops=dict(arrowstyle="-|>", color=YEL, lw=2.5))
+                        ax.annotate("심사 중", (TODAY + pd.DateOffset(months=19), y), xytext=(4, 0), textcoords="offset points",
+                                    fontsize=12, color="#8a6d00", va="center", fontweight="bold")
+                    else:
+                        e_ = end_of(r)
+                        ax.barh(y, (e_ - a).days, left=a, height=0.5, color=GRAY, alpha=al)
+                        ax.plot(e_, y, "X", color=RED, ms=12, zorder=3)
+                        ax.annotate(st or r["최종처분"] or "종료", (e_, y), xytext=(10, 0), textcoords="offset points", fontsize=12, color=RED, va="center")
+                y -= 1
+            if j % 2 == 0:
+                ax.axhspan(y + 0.5, top, color="#f4f5f8", zorder=-2)
+            y -= 0.15
+        if pd.notna(sub_exp):
+            ax.axvline(sub_exp, ls="--", color="#444", lw=1.3)
+            ax.text(sub_exp, 0.6, f" 물질특허 만료 {sub_exp:%Y.%m.%d}", fontsize=11, color=INK, va="bottom")
+        ax.axvline(TODAY, ls=":", color="#888", lw=1.2)
+        ax.text(TODAY, y + 0.4, " 오늘", fontsize=10, color="#888", va="bottom")
+        ax.set_yticks(yt)
+        ax.set_yticklabels(yl, fontsize=12)
+        for tl, w in zip(ax.get_yticklabels(), ywt):
+            tl.set_fontweight(w)
+        ax.tick_params(axis="y", length=0, pad=10)
+        ax.tick_params(axis="x", labelsize=13)
+        ax.set_xlim(xmin, xmax)
+        ax.set_ylim(min(y + 0.4, -3), 1.4)
+        ax.xaxis.set_major_locator(mdates.YearLocator(2 if (xmax - xmin).days < 365 * 26 else 4))
+        ax.xaxis.set_major_formatter(mdates.DateFormatter("%Y"))
+        ax.grid(axis="x", color="#e3e3e3")
+        ax.set_axisbelow(True)
+        for s_ in ("top", "right", "left"):
+            ax.spines[s_].set_visible(False)
+        fig.legend(handles=[Patch(color=GREEN, label="등록·유효"), Patch(color=YEL, label="심사 중"), Patch(color=GRAY, label="끝난 출원"),
+                            Line2D([], [], marker="o", ls="", color=BLUE, ms=9, label="등록일"),
+                            Line2D([], [], marker="X", ls="", color=RED, ms=10, label="거절·취하·소멸")],
+                   loc="lower center", bbox_to_anchor=(0.5, 0.02), ncol=5, frameon=False, fontsize=12)
+        fig.text(0.97, 0.005, "1차본 · 끝난 출원의 날짜는 2차본에서 채움 · 자료: KIPRIS·구글 특허·식약처·FDA", ha="right", fontsize=9, color="#888")
+        fig.savefig(path, dpi=150)
+        plt.close(fig)
+
+    slides = []
+    for cat in [c for c in CATS if c in fc.values()]:
+        keys = [k for k in order if fc[k] == cat]
+        chunks, cur, cnt = [], [], 0
+        for k in keys:
+            m = int((df["계열"] == k).sum())
+            if cur and cnt + m > ROWS_PER_SLIDE:
+                chunks.append(cur); cur, cnt = [], 0
+            cur.append(k); cnt += m
+        if cur:
+            chunks.append(cur)
+        for i, ch in enumerate(chunks, 1):
+            path = os.path.join(OUT, f"timeline_{ING}_{len(slides) + 1:02d}.png")
+            draw(ch, cat, i, len(chunks), path)
+            slides.append((cat, path))
+    # PPT 파일 (그림을 한 장씩)
+    try:
+        from pptx import Presentation
+        from pptx.util import Inches, Pt
+        prs = Presentation()
+        prs.slide_width, prs.slide_height = Inches(13.333), Inches(7.5)
+        s0 = prs.slides.add_slide(prs.slide_layouts[6])
+        tb = s0.shapes.add_textbox(Inches(0.7), Inches(0.6), Inches(12), Inches(6.3)).text_frame
+        tb.word_wrap = True
+        tb.text = f"{kor} ({ING}) 국내 특허 정리"
+        tb.paragraphs[0].runs[0].font.size, tb.paragraphs[0].runs[0].font.bold = Pt(36), True
+        lines = []
+        for cat in [c for c in CATS if c in fc.values()]:
+            dd = df[df["계열 묶음"] == cat]
+            lines.append(f"{CAT_TITLE[cat]}: {dd['계열'].nunique()}계열 {len(dd)}건 — 등록 {int((dd['상태'] == '등록').sum())} · "
+                         f"심사 중 {int((dd['상태'] == '공개').sum())} · 끝남 {int((~dd['상태'].isin(K.ALIVE)).sum())}")
+        if pd.notna(sub_exp):
+            lines.append(f"물질특허(그린리스트) 만료: {sub_exp:%Y.%m.%d}")
+        alive_exp = df.loc[df["상태"] == "등록", "만료(그린리스트 또는 추정)"].max()
+        if pd.notna(alive_exp):
+            lines.append(f"가장 늦게 끝나는 등록 특허: {alive_exp:%Y.%m.%d} (연장 미반영)")
+        lines.append("자료: KIPRIS·구글 특허·식약처·FDA (1차본, 끝난 출원의 날짜는 2차본에서)")
+        for ln in lines:
+            p_ = tb.add_paragraph()
+            p_.text = "• " + ln
+            p_.runs[0].font.size = Pt(20)
+            p_.space_before = Pt(14)
+        for cat, path in slides:
+            sl = prs.slides.add_slide(prs.slide_layouts[6])
+            sl.shapes.add_picture(path, 0, 0, width=prs.slide_width, height=prs.slide_height)
+        prs.save(os.path.join(OUT, f"timeline_{ING}.pptx"))
+        print("PPT:", len(slides) + 1, "장")
+    except Exception as e:  # noqa: BLE001
+        print("PPT 못 만듦:", e)
     out_df = df.assign(_o=df["계열 묶음"].map(CATS.index)).sort_values(["_o", "계열", "출원번호"]).drop(columns="_o")
     with pd.ExcelWriter(os.path.join(OUT, f"timeline_{ING}.xlsx")) as xw:
         out_df.to_excel(xw, sheet_name="타임라인", index=False)
