@@ -395,14 +395,14 @@ def main():
 
     # 계열 묶음: 물질이 하나라도 있으면 물질, 아니면 살아있는 출원(없으면 원출원)의 묶음. 확인 필요는 계열 전체가 그럴 때만.
     def fam_cat(s):
-        cs = list(s["묶음"])
-        if all(c == "확인 필요" for c in cs):
+        """계열 묶음 = 원출원(가장 앞 출원번호)의 '형식 유형'으로: 물질 / 용도-* → 용도 / 나머지 → 기타. 계열 전체가 확인 필요면 확인 필요."""
+        if all(c == "확인 필요" for c in s["묶음"]):
             return "확인 필요"
-        if "물질" in cs:
+        s2 = s[s["묶음"] != "확인 필요"].sort_values("출원번호")
+        if "물질" in set(s2["형식 유형"]) and (s2["형식 유형"].iloc[0] == "물질" or (s2["그린리스트"] == "예").any()):
             return "물질"
-        s2 = s[s["묶음"] != "확인 필요"]
-        alive = s2[s2["상태"].isin(K.ALIVE)]
-        return (alive if len(alive) else s2).sort_values("출원번호")["묶음"].iloc[0]
+        t0 = s2["형식 유형"].iloc[0]
+        return "물질" if t0 == "물질" else "용도" if t0.startswith("용도") else "기타"
     fc = {k: fam_cat(s) for k, s in df.groupby("계열")}
     df["계열 묶음"] = df["계열"].map(fc)
     first = df.groupby("계열")["출원일"].min()
