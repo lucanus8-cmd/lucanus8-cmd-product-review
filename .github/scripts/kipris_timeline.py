@@ -51,15 +51,17 @@ K.call, K.call_open = _safe(_call), _safe(_call_open)
 
 # ── 정해진 형식: 유형 | 적응증 | 핵심 조건 (규칙·정해진 낱말만) ─────────────────
 TYPE_ORDER = ["물질", "염·결정형", "제법", "제형", "복합제", "용도-병용", "용도-환자군", "용도-용량", "용도-투여법", "용도-적응증"]
-FULL = {"류마티스": "류마티스 관절염", "아토피": "아토피 피부염", "크론": "크론병", "건선성": "건선성 관절염"}
-GEN_DIS = ["과민성 방광", "제2형 당뇨", "요실금", "야간뇨", "류마티스", "건선성 관절염", "강직성 척추염", "아토피", "궤양성 대장염", "크론",
+FULL = {"류마티스": "류마티스 관절염", "류머티스": "류마티스 관절염", "류머티즘": "류마티스 관절염", "아토피": "아토피 피부염", "크론": "크론병",
+        "건선성": "건선성 관절염"}
+GEN_DIS = ["과민성 방광", "제2형 당뇨", "요실금", "야간뇨", "류마티스", "류머티스", "류머티즘", "건선성 관절염", "강직성 척추염", "아토피", "궤양성 대장염", "크론",
            "역류성 식도염", "위궤양", "심부전", "만성 신장", "심방세동", "고혈압", "고지혈증", "비만", "천식", "건선", "탈모", "백반"]
 PATIENT = [(lambda c: "남성" in c and "전립선" in c, "BPH 치료 중 남성"), (lambda c: "치료 경험" in c, "기존 치료 경험자"),
            (lambda c: "TNF" in c and re.search(r"부적절|실패|불충분|불내", c), "TNF 억제제 실패 환자"),
            (lambda c: "생물학적" in c and re.search(r"부적절|실패|불충분|불내", c), "생물학적 제제 실패 환자"),
            (lambda c: "청소년" in c, "청소년"), (lambda c: "소아" in c, "소아"), (lambda c: "고령" in c, "고령자")]
 PARTNER = [("디곡신", "+디곡신 (혈중농도 확인)"), ("β2", "+β2 작용제"), ("데스모프레신", "+데스모프레신"), ("메토트렉세이트", "+메토트렉세이트"),
-           ("MTX", "+메토트렉세이트"), ("코르티코스테로이드", "+스테로이드"), ("아스피린", "+아스피린")]
+           ("MTX", "+메토트렉세이트"), ("코르티코스테로이드", "+스테로이드"), ("아스피린", "+아스피린"),
+           ("CYP3A4 억제제", "+CYP3A4 억제제 (용량 조절)"), ("CYP3A4 유도제", "+CYP3A4 유도제 (용량 조절)")]
 DOSING = [(lambda c: "제2 투약량" in c or "제2 치료학적으로 유효한 양" in c, "단계적 증량"), (lambda c: "유도" in c and "유지" in c, "유도→유지 용량"),
           (lambda c: "1일 1회" in c, "1일 1회"), (lambda c: "1일 2회" in c, "1일 2회")]
 
@@ -74,8 +76,13 @@ def first_claim(cl):
 def classify(c, title, ct, cat, ev, kor, dis_words, core=True):
     """→ (유형, 적응증, 핵심 조건). TYPE_ORDER 순서대로 처음 맞는 유형 하나. 모르면 '(청구항 확인)'."""
     c = re.sub(r"\s+", " ", c or "")
+    c = re.sub(r"청구항 \d+은\(는\) 설정등록료 납부시 포기되었습니다\.?", "", c)
+    head = c[:160]
     dw = list(dict.fromkeys(dis_words + GEN_DIS))
-    dis = next((w for w in dw if w in c), None) or next((w for w in dw if w in (title or "")), "—")
+    dis = next((w for w in dw if w in c), None) or next((w for w in dw if w in (title or "")), None)
+    if not dis:
+        m_ = re.search(r"([가-힣A-Za-z0-9\-]{2,14}\s?(?:관절염|피부염|대장염|척추염|질환|감염증|증후군|병|증|염|암))(?:의|을|를)?\s*(?:치료|예방)", c)
+        dis = m_.group(1) if m_ else "—"
     dis = FULL.get(dis, dis)
     m = sorted({float(v) for v in re.findall(r"(\d+(?:\.\d+)?)\s*(?:mg|밀리그램)", c)})
     dose = (f"{m[0]:g}mg/일" if len(m) == 1 else f"{m[0]:g}–{m[-1]:g}mg/일") if m else ""
@@ -84,31 +91,41 @@ def classify(c, title, ct, cat, ev, kor, dis_words, core=True):
     dosing = [lab for f, lab in DOSING if f(c)]
     dep = f" ({kor}은 종속항)" if "종속" in (ev or "") else ""
     j = lambda xs: " · ".join(x for x in xs if x) or "(청구항 확인)"
-    if cat == "물질" or ct == "물질":
+    treat = "치료" in c and dis != "—"
+    is_method = bool(re.search(r"(방법|공정)\s*[.:]?\s*$", c[:400])) or "하는 방법" in head
+    is_mfg = bool(re.search(r"제조\s*(방법|공정)|제조를 위한 (방법|공정)|제조하는 방법|의 제조 공정", head))
+    is_cpd = bool(re.match(r"^\s*\d+\.\s*(하기\s*|구조\s*)?화학식\s*\S*\s*(의|로 표시되는|으로 표시되는)?\s*(화합물|접합체)", c)) or \
+        (bool(re.match(r"^\s*\d+\.\s*[^,]{0,40}화합물", c)) and not re.search(r"조성물|제형|방법", head))
+    formul = re.search(r"w/w|중량\s?%|\d\s?%|부형제|붕해제|활택제", head)
+    solid = None if formul else re.search(r"결정|비정질|무정형|공결정|수화물|용매화물|[가-힣]산\s*염|[가-힣]산염|레이트\)?\s*(또는|의)?", head)
+    if cat == "물질" and not (is_mfg or solid) or (ct == "물질" or is_cpd) and not (is_mfg or solid or treat):
         return "물질", "—", f"{kor} 화합물" if core else "다른 화합물일 수 있음 (청구항 확인)"
-    if ct == "물질형태(염·결정)":
-        bits = [f"결정형 {x}" for x in re.findall(r"결정(?:질)?\s*(?:형태|형)\s*([A-Z]|[IVX]+|\d+)\b", c)[:2]]
-        bits += re.findall(r"(무수물|반수화물|수화물|용매화물)", c)[:1] + [f"{x} 염" for x in re.findall(r"([가-힣\-]{2,12}(?:산|레이트))\s*염", c)[:1]]
-        return "염·결정형", dis, j(list(dict.fromkeys(bits)))
-    if ct == "제법":
-        return "제법", dis, "중간체 이용" if "중간체" in c else "제조 방법"
+    if solid and not is_mfg and not treat and not re.search(r"조성물|제형|정제", head):
+        bits = [f"결정형 {x}" for x in re.findall(r"결정(?:질)?\s*(?:형태|형)\s*([A-Z]|[IVX]+|\d+)\b", head)[:1]]
+        bits += [f"결정형 {x}" for x in re.findall(r"\b([A-Z][A-Z0-9]{1,6})\s*결정형", head)[:1]]
+        bits += re.findall(r"(비정질|무정형|공결정)", head)[:1] + re.findall(r"(무수물|반수화물|수화물|용매화물)", head)[:1]
+        bits += re.findall(r"([가-힣]{2,10}산\s?염)", head)[:1] + re.findall(r"(타르트레이트|말레산|석신산|숙신산)", head)[:1]
+        return "염·결정형", "—", j(list(dict.fromkeys(bits)))
+    if is_mfg:
+        xs = re.findall(r"결정형\s*([A-Z]|[IVX]+|\d+)\b", head)[:1]
+        return "제법", "—", ("중간체 이용" if "중간체" in c else "제조 방법") + (f" (결정형 {xs[0]})" if xs else "")
     if part:
-        meth = bool(re.search(r"방법\.?\s*$", c))
-        return ("용도-병용" if meth else "복합제"), dis, j(part + ([dose] if dose else [])) + dep
+        return ("용도-병용" if is_method or treat else "복합제"), dis, j(part + ([dose] if dose else [])) + dep
     if ct == "복합제·병용":
         return "복합제", dis, "(청구항 확인)" + dep
-    if pat:
+    use = cat == "용도" or treat
+    if pat and use:
         return "용도-환자군", dis, j(pat + [dose])
-    if dose and cat == "용도":
+    if dose and use:
         return "용도-용량", dis, dose
-    if dosing and cat == "용도":
+    if dosing and use:
         return "용도-투여법", dis, j(dosing)
-    if cat != "용도" or ct == "조성·제형" and dis == "—":
-        kind = ["서방형"] if re.search(r"서방|방출 ?조절|제어 ?방출|연장 ?방출|지속 ?방출", c) else []
-        kind += ["액제"] if re.search(r"경구 ?용액|액제|현탁", c) else []
-        kind += ["정제"] if "정제" in c and not kind else []
-        return "제형", dis, j(kind + [dose])
-    return "용도-적응증", dis, "—" + dep
+    if use:
+        return "용도-적응증", dis, "—" + dep
+    kind = ["서방형"] if re.search(r"서방|방출 ?조절|제어 ?방출|연장 ?방출|지속 ?방출|extended release", c) else []
+    kind += ["액제"] if re.search(r"경구 ?용액|액제|현탁", c) else []
+    kind += ["정제"] if "정제" in c and not kind else []
+    return "제형", dis, j(kind + [dose])
 
 
 def d8(x):
@@ -255,7 +272,7 @@ def main():
             c = K.chem_fragment(r.get("청구항1", ""))
             if c and not GENERIC.search(c):
                 chem = c
-    for an, r in apps.items():
+    for an, r in srt:
         for part in (r.get("applicantName", "") or "").split("|"):
             b = K.owner_base(part)
             if b and b not in owners:
@@ -414,8 +431,8 @@ def main():
         pr = pd.read_csv(io.BytesIO(z.read(n)), sep="~", dtype=str, encoding="latin-1").fillna("")
         pr = pr[pr["Ingredient"].str.upper().str.contains(ING.upper()) & (pr["Appl_Type"] == "N")]
         if len(pr):
-            d = pd.to_datetime(pr["Approval_Date"], errors="coerce").min()
-            ev.append((d, f"美 {pr['Trade_Name'].iloc[0].title()} 허가"))
+            pr = pr.assign(_d=pd.to_datetime(pr["Approval_Date"], errors="coerce")).sort_values("_d")
+            ev.append((pr["_d"].iloc[0], f"美 {pr['Trade_Name'].iloc[0].title()} 허가"))
     except Exception as e:  # noqa: BLE001
         print("미국 허가일 못 읽음:", e)
     sub_exp = df.loc[(df["그린리스트"] == "예") & (df["계열 묶음"] == "물질"), "만료(그린리스트 또는 추정)"].max()
@@ -604,12 +621,20 @@ def main():
         g1[["특허번호", "특허권자", "만료일", "상태", "발명의 명칭", "KIPRIS로 다시 찾음"]].to_excel(xw, sheet_name="그린리스트 등재", index=False)
         stt = {f"{a[:2]}-{a[2:6]}-{a[6:]}": apps[a].get("registerStatus", "") for a in apps}
         o3 = []
+        kr_by_pri = {}
+        for no_, inf_ in ob_info.items():
+            if inf_.get("kr_app") and inf_.get("우선일"):
+                kr_by_pri.setdefault(inf_["우선일"], set()).update(inf_["kr_app"])
         for _, x in ob_i.iterrows():
             inf = ob_info.get(x["미국 특허"], {})
             kr = [f"{a[:2]}-{a[2:6]}-{a[6:]}" for a in inf.get("kr_app", [])]
             pdt = pd.to_datetime(inf.get("우선일", ""), errors="coerce")
+            sib = sorted(kr_by_pri.get(inf.get("우선일", ""), set()))
             if kr:
                 why = "한국에 있음"
+            elif sib:
+                why = "한국에 같은 우선권 출원 있음 (미국 계속출원)"
+                kr = [f"{a[:2]}-{a[2:6]}-{a[6:]}" for a in sib]
             elif pd.isna(pdt):
                 why = "확인 필요 (우선일 모름)"
             elif pdt + pd.DateOffset(months=31) < TODAY:
