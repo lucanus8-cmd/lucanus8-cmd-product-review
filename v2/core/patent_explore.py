@@ -176,7 +176,7 @@ def _request_ui(ing, left, label, busy, kor=None):
         st.button(label, disabled=True, key=f"pe_btn_{ing}")
         return
     if left is not None and left < 100:
-        st.caption(f"이번 달 KIPRIS 남은 건수가 {left}건이라 새로 만들기를 막아 두었습니다 (다음 달 1일에 다시 1,000건).")
+        st.caption(f"이번 달 KIPRIS 남은 건수가 {left}건이라 새로 만들기를 막아 두었습니다 (다음 달 1일에 다시 채워짐).")
         st.button(label, disabled=True, key=f"pe_btn_{ing}")
         return
     if st.button(label, type="primary", key=f"pe_btn_{ing}",
@@ -245,7 +245,8 @@ def render():
     idx = _index()
     use = _usage()
     used = use.get(time.strftime("%Y-%m")) if use else None
-    left = None if used is None else max(0, LIMIT - int(used))
+    lim = int(use.get("limit", LIMIT) or LIMIT) if use else LIMIT          # 키가 여러 개면 키 수 × 1,000건
+    left = None if not isinstance(used, (int, float)) else max(0, lim - int(used))
     st.caption("성분을 고르거나 이름을 입력하세요. 로봇이 KIPRIS·구글 특허·식약처·FDA에서 찾아 정리한 결과를 보여줍니다. "
                "결과가 없는 성분은 만들기를 요청할 수 있습니다 (3~5분, 그동안 다른 화면을 써도 됩니다).")
     if idx is None:
@@ -260,8 +261,8 @@ def render():
                        accept_new_options=True, placeholder="한글·영문 성분명 입력 (목록에 없으면 입력 후 Enter)",
                        format_func=lambda x: f"{kor_of[x]} ({x})" if x in kor_of else str(x),
                        help="목록 = 이미 만들어 둔 성분. 목록에 없는 이름을 입력하면 식약처 허가 자료에서 성분을 찾아 만들기를 요청할 수 있습니다.")
-    c2.caption("이번 달 KIPRIS 남은 건수", help="무료 한도 월 1,000건 · 로봇이 쓴 만큼 기록합니다 (대략)")
-    c2.markdown(f"약 {left:,} / {LIMIT:,}건" if left is not None else "—")
+    c2.caption("이번 달 KIPRIS 남은 건수", help="키마다 무료 월 1,000건 · 키가 여러 개면 다 쓴 키는 건너뛰고 다음 키를 씀 · 로봇이 쓴 만큼 기록합니다 (대략)")
+    c2.markdown(f"약 {left:,} / {lim:,}건" if left is not None else "—")
     with busy_box:
         runs0 = _runs()
         has_active = any(r["status"] in ("queued", "in_progress", "waiting", "requested", "pending") for r in runs0) or \

@@ -1273,6 +1273,15 @@ jobs:
         env:
           GCP_SERVICE_ACCOUNT: ${{ secrets.GCP_SERVICE_ACCOUNT }}
           KIPRIS_API_KEY: ${{ secrets.KIPRIS_API_KEY }}
+          KIPRIS_API_KEY_2: ${{ secrets.KIPRIS_API_KEY_2 }}
+          KIPRIS_API_KEY_3: ${{ secrets.KIPRIS_API_KEY_3 }}
+          KIPRIS_API_KEY_4: ${{ secrets.KIPRIS_API_KEY_4 }}
+          KIPRIS_API_KEY_5: ${{ secrets.KIPRIS_API_KEY_5 }}
+          KIPRIS_API_KEY_6: ${{ secrets.KIPRIS_API_KEY_6 }}
+          KIPRIS_API_KEY_7: ${{ secrets.KIPRIS_API_KEY_7 }}
+          KIPRIS_API_KEY_8: ${{ secrets.KIPRIS_API_KEY_8 }}
+          KIPRIS_API_KEY_9: ${{ secrets.KIPRIS_API_KEY_9 }}
+          KIPRIS_USAGE: out/kipris_usage.json
           INGS: ${{ inputs.words }}
           ING: ${{ inputs.words }}
           MAX_CALLS: "110"
@@ -1297,6 +1306,7 @@ jobs:
           mkdir -p out/kipris_cache
           (git fetch -q --depth=1 origin data && git archive FETCH_HEAD kipris_cache | tar -x -C out/) 2>/dev/null || echo "저장본 없음 — 처음부터 받음"
           ls out/kipris_cache | wc -l | xargs echo "KIPRIS 저장본 수:"
+          git show FETCH_HEAD:kipris_timeline/usage.json > out/kipris_usage.json 2>/dev/null || echo "{}" > out/kipris_usage.json
           PREP=out/kipris_prep OUT=out/kipris_timeline META=out/kipris_meta.json python .github/scripts/kipris_timeline.py
           git config user.name "kipris-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

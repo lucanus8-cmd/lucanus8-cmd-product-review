@@ -38,10 +38,22 @@ mon = date.today().strftime("%Y-%m")
 if mon not in use:
     # 사용량 기록을 시작한 달(2026-12)은 그 전까지 쓴 양(약 800건)을 넣어 둔다
     use[mon] = 800 if mon == "2026-12" else 0
+by = use.get(f"{mon}_by_key")
+if not isinstance(by, dict):
+    by = {"1": int(use[mon])}                      # 키별 기록 전에는 전부 첫 번째 키 몫
+meta = {}
 if len(sys.argv) > 2 and os.path.exists(sys.argv[2]):
     try:
-        use[mon] = int(use[mon]) + int(json.load(open(sys.argv[2], encoding="utf-8")).get("calls", 0))
+        meta = json.load(open(sys.argv[2], encoding="utf-8"))
     except Exception as e:  # noqa: BLE001
         print("사용량 못 더함:", type(e).__name__)
+mk = meta.get("by_key") or ({"1": int(meta.get("calls", 0))} if meta.get("calls") else {})
+for k, v in mk.items():
+    by[str(k)] = int(by.get(str(k), 0)) + int(v)
+use[f"{mon}_by_key"] = by
+use[mon] = sum(int(v) for v in by.values())
+if meta.get("nkeys"):
+    use["nkeys"] = int(meta["nkeys"])
+use["limit"] = 1000 * int(use.get("nkeys", 1) or 1)      # 키마다 무료 월 1,000건
 json.dump(use, open(up, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
-print("usage.json:", mon, use[mon])
+print("usage.json:", mon, use[mon], "· 키", use.get("nkeys", 1), "개 · 한도", use["limit"])

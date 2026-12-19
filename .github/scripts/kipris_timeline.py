@@ -42,7 +42,8 @@ def _safe(fn):
         try:
             return fn(*a, **k)
         except K.OutOfCalls:
-            STOPPED["why"] = "KIPRIS 호출 상한에 닿아 일부만 확인함"
+            STOPPED["why"] = ("이번 달 KIPRIS 한도를 다 써서(모든 키) 일부만 확인함 — 다음 달 다시 만들기로 채울 수 있음"
+                              if K._pick()[0] is None else "한 번에 부를 수 있는 KIPRIS 호출 상한에 닿아 일부만 확인함")
             return None
     return w
 
@@ -673,7 +674,8 @@ def main():
     print(out_df[["계열 묶음", "출원번호", "상태", "출원일", "형식 유형", "적응증", "핵심 조건", "출원인"]].to_string(index=False))
     print("사건:", ev, "· KIPRIS 호출:", K.TOTAL["n"], "· 저장본 사용:", K.CACHED["n"], STOPPED["why"])
     import json
-    json.dump({"ing": ING, "kor": kor, "calls": K.TOTAL["n"], "cached": K.CACHED["n"]},
+    by_key, nkeys = K.key_report()
+    json.dump({"ing": ING, "kor": kor, "calls": K.TOTAL["n"], "cached": K.CACHED["n"], "by_key": by_key, "nkeys": nkeys},
               open(os.environ.get("META", "out/kipris_meta.json"), "w", encoding="utf-8"), ensure_ascii=False)
     return 0
 

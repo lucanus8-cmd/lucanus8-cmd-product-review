@@ -11,10 +11,12 @@
   패밀리(openapi 형식)로 미국 Orange Book 특허의 한국 대응을 찾아 ③을 나눈다.
 호출 수를 성분마다 세고 전체 상한(MAX_CALLS)을 넘지 않는다. 키는 출력하지 않는다. 공개 자료만(매출 없음).
 """
+import json
 import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -23,7 +25,13 @@ from datetime import date
 
 import pandas as pd
 
-KEY = (os.environ.get("KIPRIS_API_KEY") or "").strip()
+# 키 여러 개: KIPRIS_API_KEY, KIPRIS_API_KEY_2 … _9 중 들어 있는 것만 차례로 쓴다(키 값은 출력하지 않음).
+# 번호 = Secret 이름의 번호(KIPRIS_API_KEY → 1, KIPRIS_API_KEY_2 → 2 …): 중간 키를 빼도 키별 사용량이 섞이지 않게
+KEYIDS = [(i, (os.environ.get("KIPRIS_API_KEY" if i == 1 else f"KIPRIS_API_KEY_{i}") or "").strip()) for i in range(1, 10)]
+KEYIDS = [(i, k) for i, k in KEYIDS if k]
+KEYS = [k for _, k in KEYIDS]
+KEY = KEYS[0] if KEYS else ""          # 예전 코드와 맞추기(키가 있는지 확인용)
+KEY_SOFT = int(os.environ.get("KIPRIS_KEY_SOFT") or "950")   # 한 키를 이 달 이만큼 쓰면 다음 키로(무료 1,000건에 여유)
 PREP = os.environ.get("PREP", "out/kipris_prep")
 OUT = os.environ.get("OUT", "out/kipris_pilot")
 MAX_CALLS = int(os.environ.get("MAX_CALLS") or "230")
@@ -64,45 +72,113 @@ def _ckey(url):
     return os.path.join(CACHE, hashlib.sha1(u.encode()).hexdigest()[:20] + ".xml")
 
 
-def _get(ing, url):
-    if CACHE and CACHE_READ and os.path.exists(_ckey(url)):
+def _load_used():
+    """이번 달 키별 사용량(사이트 usage.json 의 'YYYY-MM_by_key') — 번호(1, 2, …) → 건수. 파일이 없으면 0."""
+    p = os.environ.get("KIPRIS_USAGE", "")
+    try:
+        js = json.load(open(p, encoding="utf-8")) if p and os.path.exists(p) else {}
+    except Exception:  # noqa: BLE001
+        js = {}
+    mon = date.today().strftime("%Y-%m")
+    by = js.get(f"{mon}_by_key")
+    if isinstance(by, dict):
+        return {int(k): int(v) for k, v in by.items() if str(k).isdigit()}
+    if isinstance(js.get(mon), (int, float)):       # 키별 기록 전: 이 달 전체를 첫 번째 키 몫으로
+        return {1: int(js[mon])}
+    return {}
+
+
+USED = _load_used()
+KEYCALLS = defaultdict(int)        # 이번 실행에서 키별로 부른 수 (번호 1, 2, …)
+SPENT = set()                      # 이번 실행 중 '한도 초과'를 받은 키 번호
+QUOTA = re.compile(r"LIMIT|EXCEED|QUOTA|초과|한도|횟수", re.I)
+
+
+def _pick():
+    for i, k in KEYIDS:
+        if i in SPENT or USED.get(i, 0) + KEYCALLS[i] >= KEY_SOFT:
+            continue
+        return i, k
+    return None, None
+
+
+def _strip_keys(b):
+    for k in KEYS:
+        b = b.replace(k.encode(), b"")
+    return b
+
+
+def _get(ing, make_url):
+    """make_url(키) → 주소. 저장본이 있으면 그것을, 없으면 쓸 수 있는 키로 부른다.
+    키가 한도 초과를 받거나 이 달 KEY_SOFT 건을 넘으면 다음 키로. 모든 키를 다 쓰면 OutOfCalls."""
+    url0 = make_url("")
+    if CACHE and CACHE_READ and os.path.exists(_ckey(url0)):
         try:
-            root = ET.fromstring(open(_ckey(url), "rb").read())
+            root = ET.fromstring(open(_ckey(url0), "rb").read())
             CACHED["n"] += 1
             return root, ""
         except Exception:  # noqa: BLE001
             pass
     if TOTAL["n"] >= MAX_CALLS:
         raise OutOfCalls()
-    TOTAL["n"] += 1
-    CALLS[ing] += 1
-    last = None
-    for i in range(3):
-        try:
-            with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r:
-                body = r.read()
-            root = ET.fromstring(body)
-            code = (root.findtext(".//resultCode") or "").strip()
-            if code and code != "00":
-                return None, f"결과코드 {code} {root.findtext('.//resultMsg')}"
-            if CACHE:
+    while True:
+        ki, key = _pick()
+        if ki is None:
+            raise OutOfCalls()
+        url = make_url(key)
+        TOTAL["n"] += 1
+        CALLS[ing] += 1
+        KEYCALLS[ki] += 1
+        last, spent = None, False
+        for i in range(3):
+            try:
+                with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=90) as r:
+                    body = r.read()
                 try:
-                    os.makedirs(CACHE, exist_ok=True)
-                    b = body.replace(KEY.encode(), b"") if KEY else body
-                    open(_ckey(url), "wb").write(b)
-                except Exception:  # noqa: BLE001
-                    pass
-            return root, ""
-        except Exception as e:  # noqa: BLE001
-            last = e
-            time.sleep(3 * (i + 1))
-    return None, f"{type(last).__name__} {str(last)[:100]}"
+                    root = ET.fromstring(body)
+                except ET.ParseError:
+                    if QUOTA.search(body[:2000].decode("utf-8", "replace")):
+                        spent = True
+                        break
+                    raise
+                code = (root.findtext(".//resultCode") or "").strip()
+                msg = (root.findtext(".//resultMsg") or "").strip()
+                if code and code != "00":
+                    if QUOTA.search(msg):
+                        spent = True
+                        break
+                    return None, f"결과코드 {code} {msg}"
+                if CACHE:
+                    try:
+                        os.makedirs(CACHE, exist_ok=True)
+                        open(_ckey(url0), "wb").write(_strip_keys(body))
+                    except Exception:  # noqa: BLE001
+                        pass
+                return root, ""
+            except urllib.error.HTTPError as e:
+                if e.code == 429:
+                    spent = True
+                    break
+                last = e
+                time.sleep(3 * (i + 1))
+            except Exception as e:  # noqa: BLE001
+                last = e
+                time.sleep(3 * (i + 1))
+        if spent:
+            SPENT.add(ki)
+            print(f"   KIPRIS 키 {ki}번 이 달 한도" + (" — 다음 키로" if _pick()[0] is not None else " — 남은 키 없음"))
+            continue
+        return None, f"{type(last).__name__} {str(last)[:100]}"
+
+
+def key_report():
+    """이번 실행 키별 사용(번호 → 건수)과 키 수."""
+    return {str(k): v for k, v in KEYCALLS.items() if v}, len(KEYS)
 
 
 def call(ing, op, params):
     q = dict(params)
-    q["ServiceKey"] = KEY
-    root, err = _get(ing, f"{B_KIPO}/{op}?" + urllib.parse.urlencode(q))
+    root, err = _get(ing, lambda k: f"{B_KIPO}/{op}?" + urllib.parse.urlencode({**q, "ServiceKey": k}))
     if err:
         print(f"   [{op}] {err}")
     return root
@@ -110,8 +186,7 @@ def call(ing, op, params):
 
 def call_open(ing, op, params):
     q = dict(params)
-    q["accessKey"] = KEY
-    root, err = _get(ing, f"{B_OPEN}/{op}?" + urllib.parse.urlencode(q))
+    root, err = _get(ing, lambda k: f"{B_OPEN}/{op}?" + urllib.parse.urlencode({**q, "accessKey": k}))
     if err:
         print(f"   [{op}] {err}")
     return root
