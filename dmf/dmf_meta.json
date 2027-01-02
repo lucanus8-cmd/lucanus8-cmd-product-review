@@ -1,11 +1,11 @@
 {
- "fetched_at": "2026-12-31 09:58 KST",
+ "fetched_at": "2027-01-02 10:09 KST",
  "source": "https://nedrug.mfds.go.kr/pbp/CCBAC03/getList",
- "rows": 10047,
- "site_total": 10047,
+ "rows": 10042,
+ "site_total": 10042,
  "latest_first_reg": "2026-12-30",
  "by_year": {
-  "2021": 984,
+  "2021": 983,
   "2022": 662,
   "2023": 484,
   "2024": 545,
@@ -14,9 +14,9 @@
  },
  "status": {
   "정상": 9282,
-  "취하": 754,
+  "취하": 749,
   "폐업": 10,
   "취소": 1
  },
- "linked_review": 3758
+ "linked_review": 3755
 }
